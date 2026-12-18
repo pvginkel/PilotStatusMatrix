@@ -1,0 +1,8 @@
+# The image's context is the repository's root: everything is left out but what
+# the Dockerfile copies, so the environment, the caches and the wheels the
+# suites and `uv build` leave in the checkout stay out.
+*
+!pyproject.toml
+!uv.lock
+!src
+**/__pycache__

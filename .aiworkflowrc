@@ -5,8 +5,8 @@ spec_repo = "../PilotStatusMatrixSpecs"
 design_philosophy = "docs/change-discipline.md"
 
 [test_phase]
-# Local verification: nothing of this repo is deployed from it. The doc runs the
-# suites here, then pushes.
+# The suites here, then the push and the build of the PilotStatusMatrix job it
+# starts, followed to its end. Nothing of this repo is deployed from it.
 strategy = "docs/slice-test-plan.md"
 
 [doc_phase]
@@ -14,8 +14,9 @@ plan = "docs/slice-doc-plan.md"
 
 [push]
 enabled = true
-# A push reaches origin and nothing else: no Jenkins job builds this repo, and
-# the glue's deploy is PilotDeploy's work, not a push here.
+# A push to main starts the PilotStatusMatrix job's build, which pushes the
+# image to registry:5000 and pins it nowhere: the glue's deploy is PilotDeploy's
+# work, not a push here.
 deploys = false
 
 # No [devlock]: there is no dev instance to contend over.
