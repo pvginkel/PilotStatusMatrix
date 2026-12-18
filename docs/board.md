@@ -49,8 +49,8 @@ a debrief's notice.
 
 ## The colours
 
-Each colour is a setting of the glue's ([README](../README.md#configuration)), and defaults to the
-app's own:
+Each colour is a setting of the glue's ([README](../README.md#configuration)). The green, the red,
+the orange and the blue default to the app's own; the two whites are the board's:
 
 | colour | setting | default |
 |---|---|---|
