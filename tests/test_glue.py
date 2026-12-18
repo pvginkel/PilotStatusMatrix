@@ -27,7 +27,7 @@ from fake_pilot import (
 from pydantic import ValidationError
 
 from pilot_status_matrix.board import Palette
-from pilot_status_matrix.broker import Broker
+from pilot_status_matrix.broker import Broker, SubscriptionRefused
 from pilot_status_matrix.config import Settings
 from pilot_status_matrix.glue import KEPT_TOPIC, Glue, run, screen_topic
 from pilot_status_matrix.pilot import Pilot, Refused, ServiceClient
@@ -245,6 +245,16 @@ async def test_records_kept_in_another_shape_stop_the_start_before_pilot_is_read
 
     assert fake.requests == []
     assert mqtt.published == []
+
+
+async def test_a_broker_that_refuses_the_glues_topic_stops_the_start_before_pilot_is_read() -> None:
+    fake, mqtt = FakePilot(), FakeMqtt()
+    mqtt.denied.add(KEPT_TOPIC)
+
+    with pytest.raises(SubscriptionRefused):
+        await run(SETTINGS, pilot(fake), broker(mqtt))
+
+    assert fake.requests == []
 
 
 async def test_a_drop_reads_everything_again_and_meets_a_stretch_begun_meanwhile_anew() -> None:

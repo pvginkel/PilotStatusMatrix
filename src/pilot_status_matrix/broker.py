@@ -21,6 +21,10 @@ RETAINED_SECONDS = 2.0
 to it: the broker sends it with its acknowledgement, so none by then means none is retained."""
 
 
+class SubscriptionRefused(Exception):
+    """The broker refused a subscription of the glue's: its login may not read the topic."""
+
+
 @dataclass(frozen=True)
 class Connection:
     """The broker's address and the glue's login on it."""
@@ -58,6 +62,7 @@ class Broker:
         self._client.on_disconnect = self._on_disconnect
         self._client.on_subscribe = self._on_subscribe
         self._client.on_message = self._on_message
+        self._client.on_publish = self._on_publish
         self._address = (connection.host, connection.port)
         self._retained_seconds = retained_seconds
         self._connected = False
@@ -75,7 +80,11 @@ class Broker:
         self._client.loop_stop()
 
     async def retained(self, topic: str) -> bytes | None:
-        """The message retained on ``topic``, none where none is, read once the broker is connected."""
+        """The message retained on ``topic``, none where none is, read once the broker is connected.
+
+        Raises:
+            SubscriptionRefused: the broker refused the subscription to ``topic``.
+        """
         reading = _Reading(topic, self._loop.create_future())
         self._reading = reading
         if self._connected:
@@ -87,7 +96,7 @@ class Broker:
 
     def publish(self, topic: str, payload: str | bytes) -> None:
         """Publish ``payload`` on ``topic``, retained. While the broker is not connected, paho holds it
-        and sends it once it is."""
+        and sends it once it is; one the broker refuses is logged."""
         self._client.publish(topic, payload, qos=1, retain=True)
 
     def _on_connect(self, _client: Client, _userdata: Any, _flags: Any, reason: ReasonCode, _properties: Any) -> None:
@@ -98,8 +107,14 @@ class Broker:
     ) -> None:
         self._loop.call_soon_threadsafe(self._disconnect, reason)
 
-    def _on_subscribe(self, _client: Client, _userdata: Any, _mid: int, _reasons: Any, _properties: Any) -> None:
-        self._loop.call_soon_threadsafe(self._subscribed)
+    def _on_subscribe(
+        self, _client: Client, _userdata: Any, _mid: int, reasons: list[ReasonCode], _properties: Any
+    ) -> None:
+        self._loop.call_soon_threadsafe(self._subscribed, reasons[0])
+
+    def _on_publish(self, _client: Client, _userdata: Any, _mid: int, reason: ReasonCode, _properties: Any) -> None:
+        if reason.is_failure:
+            logger.error("The broker refused a publish of the glue's: %s", reason)
 
     def _on_message(self, _client: Client, _userdata: Any, message: MQTTMessage) -> None:
         self._loop.call_soon_threadsafe(self._received, message.payload)
@@ -117,8 +132,13 @@ class Broker:
         logger.warning("Disconnected from the broker (%s); paho connects again", reason)
         self._connected = False
 
-    def _subscribed(self) -> None:
-        if self._reading is not None:
+    def _subscribed(self, reason: ReasonCode) -> None:
+        if self._reading is None:
+            return
+        if reason.is_failure:
+            refused = SubscriptionRefused(f"The broker refused the subscription to {self._reading.topic}: {reason}")
+            self._reading.message.set_exception(refused)
+        else:
             self._loop.call_later(self._retained_seconds, _settle, self._reading, None)
 
     def _received(self, payload: bytes) -> None:

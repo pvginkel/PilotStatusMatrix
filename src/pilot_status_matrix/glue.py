@@ -37,6 +37,7 @@ async def run(settings: Settings, pilot: Pilot, broker: Broker) -> None:
     """The glue from its start: the records kept on the broker read back, then Pilot followed.
 
     Raises:
+        SubscriptionRefused: the broker refused the glue's own topic.
         pydantic.ValidationError: the records kept on the broker are not the shape the glue keeps.
         Refused: as ``Glue.follow``.
     """

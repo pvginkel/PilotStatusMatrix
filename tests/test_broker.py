@@ -4,7 +4,7 @@ import logging
 import pytest
 from fake_broker import CONNECTION, FakeMqtt
 
-from pilot_status_matrix.broker import Broker, Connection
+from pilot_status_matrix.broker import Broker, Connection, SubscriptionRefused
 
 pytestmark = pytest.mark.anyio
 
@@ -126,3 +126,22 @@ async def test_it_publishes_retained_at_qos_1() -> None:
         ("led_panel_controller/0x1/screen", b'{"width": 8}', 1, True),
         (TOPIC, b"{}", 1, True),
     ]
+
+
+async def test_a_subscription_the_broker_refuses_fails_the_read() -> None:
+    mqtt = FakeMqtt()
+    mqtt.denied.add(TOPIC)
+    async with broker(mqtt) as the_broker:
+        with pytest.raises(SubscriptionRefused, match=f"subscription to {TOPIC}: Not authorized"):
+            await read(the_broker)
+
+
+async def test_a_publish_the_broker_refuses_is_logged(caplog: pytest.LogCaptureFixture) -> None:
+    mqtt = FakeMqtt()
+    mqtt.denied.add("led_panel_controller/0x1/screen")
+    async with broker(mqtt) as the_broker:
+        with caplog.at_level(logging.INFO):
+            the_broker.publish(TOPIC, b"{}")
+            assert "refused" not in caplog.text
+            the_broker.publish("led_panel_controller/0x1/screen", "{}")
+    assert "The broker refused a publish of the glue's: Not authorized" in caplog.text
