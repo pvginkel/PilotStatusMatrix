@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+dist/
+.coverage
+# Written into the checkout by `kc project test` and `kc project lint`.
+.pytest_cache/
+.ruff_cache/
