@@ -18,3 +18,9 @@ says where it lives.
 - Build, test and lint through the `kc project` verbs (`setup`, `build`, `test`, `lint`) from the
   repository root; `.kubecoder/project.yaml` holds what each runs.
 - Commit straight to `main`, small and often.
+
+## The dev pipeline
+
+Code changes go through the `dev` plugin's slice workflow (`/dev:triage` → `/dev:plan-slice` →
+`/dev:run-slice`); the project's half of its contract is `.aiworkflowrc` and
+`.kubecoder/project.yaml`. Cards are filed in the YouTrack project `PSM`.
