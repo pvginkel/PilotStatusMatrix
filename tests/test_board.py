@@ -1,7 +1,8 @@
 import json
+from uuid import UUID
 
 import pytest
-from factories import OPERATOR, head, item, job, project, run, tab
+from factories import OPERATOR, head, item, job, project, project_id, run, tab
 
 from pilot_status_matrix.board import DARK, Colour, Palette, Pixel, Screen, render
 from pilot_status_matrix.progress import Record
@@ -40,10 +41,10 @@ def rows(screen: Screen) -> list[str]:
 
 def draw(
     *shown: tuple[Tab, Project],
-    kept: dict[int, Record] | None = None,
+    kept: dict[UUID, Record] | None = None,
     following: bool = False,
     palette: Palette = PALETTE,
-) -> tuple[Screen, dict[int, Record]]:
+) -> tuple[Screen, dict[UUID, Record]]:
     return render(
         [each for each, _ in shown],
         {each.id: read for each, read in shown},
@@ -144,8 +145,8 @@ def test_every_open_projects_stretch_is_followed_its_row_shown_or_not() -> None:
         kept=kept,
         following=True,
     )
-    assert kept[20].stretch.p == pytest.approx(0.6)
-    assert kept[21].stretch.p == pytest.approx(0.4)
+    assert kept[project_id(20)].stretch.p == pytest.approx(0.6)
+    assert kept[project_id(21)].stretch.p == pytest.approx(0.4)
 
     resumed, _ = draw((tab(20), project(head(running=(run(1, 6, 10),)))), kept=kept, following=True)
     assert rows(resumed)[0] == "GGG....."
@@ -153,9 +154,9 @@ def test_every_open_projects_stretch_is_followed_its_row_shown_or_not() -> None:
 
 def test_a_project_that_is_no_longer_open_is_no_longer_kept() -> None:
     _, kept = draw((tab(1), project(head(running=(run(1, 3, 10),)))), (tab(2), project()))
-    assert set(kept) == {1, 2}
+    assert set(kept) == {project_id(1), project_id(2)}
     _, kept = draw((tab(1, state="finished", status=None), project()), (tab(2), project()), kept=kept)
-    assert set(kept) == {2}
+    assert set(kept) == {project_id(2)}
 
 
 # The bar

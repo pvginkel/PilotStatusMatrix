@@ -1,13 +1,14 @@
 """What the board reads of Pilot: the project list's tabs, a project's head and its open items."""
 
 from dataclasses import dataclass
+from uuid import UUID
 
 
 @dataclass(frozen=True)
 class Tab:
     """A row of the project list."""
 
-    id: int
+    id: UUID
     state: str  # draft, open or finished
     status: str | None  # none for a draft and a finished project
 

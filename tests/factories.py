@@ -1,5 +1,7 @@
 """Builders for what the board reads of Pilot, with the defaults a test does not care about."""
 
+from uuid import UUID
+
 from pilot_status_matrix.project import Head, Item, Progress, Project, Tab, Work
 
 OPERATOR = "pvginkel"
@@ -47,5 +49,9 @@ def project(the_head: Head | None = None, items: tuple[Item, ...] = ()) -> Proje
     return Project(head=the_head or head(), items=items)
 
 
-def tab(id: int, state: str = "open", status: str | None = "idle") -> Tab:
-    return Tab(id=id, state=state, status=status)
+def project_id(number: int) -> UUID:
+    return UUID(int=number)
+
+
+def tab(number: int, state: str = "open", status: str | None = "idle") -> Tab:
+    return Tab(id=project_id(number), state=state, status=status)

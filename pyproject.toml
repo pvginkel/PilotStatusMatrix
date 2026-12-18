@@ -3,7 +3,10 @@ name = "pilot-status-matrix"
 version = "0.1.0"
 description = "The status matrix glue: renders Pilot's projects onto the 8x8 LED boards over MQTT."
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "httpx>=0.29.0",
+    "pydantic>=2.14.4",
+]
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.12"]

@@ -5,6 +5,7 @@ import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import NamedTuple
+from uuid import UUID
 
 from pilot_status_matrix.progress import Record, follow
 from pilot_status_matrix.project import Item, Project, Tab
@@ -64,13 +65,13 @@ class Screen:
 
 def render(
     tabs: Sequence[Tab],
-    projects: Mapping[int, Project],
-    kept: Mapping[int, Record],
+    projects: Mapping[UUID, Project],
+    kept: Mapping[UUID, Record],
     *,
     handle: str,
     palette: Palette,
     following: bool,
-) -> tuple[Screen, dict[int, Record]]:
+) -> tuple[Screen, dict[UUID, Record]]:
     """The screen and the records to keep next, from a read of Pilot and the records kept.
 
     ``tabs`` is the project list in its order, and ``projects`` holds the head and the open items of
