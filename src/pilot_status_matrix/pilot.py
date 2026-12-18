@@ -146,7 +146,7 @@ class Pilot:
             else:
                 logger.warning("Pilot's stream ended")
             failures += 1
-            await self._sleep(min(2.0 ** (failures - 1), MAX_PAUSE_SECONDS))
+            await self._sleep(pause(failures))
 
     async def _stream(self) -> AsyncIterator[Event]:
         """One opening of the stream, until it ends."""
@@ -209,6 +209,11 @@ class _Credential:
             self._token = minted.access_token
             self._mint_again_at = asked_at + minted.expires_in - MARGIN_SECONDS
         return f"Bearer {self._token}"
+
+
+def pause(failures: int) -> float:
+    """The pause before Pilot is asked again after ``failures`` failures in a row."""
+    return min(2.0 ** (failures - 1), MAX_PAUSE_SECONDS)
 
 
 class _Silent(Exception):

@@ -3,7 +3,7 @@ them in place of the network, with every request it was asked."""
 
 import asyncio
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from typing import Any
 from uuid import UUID
 
@@ -43,10 +43,10 @@ def work_moved(number: int) -> bytes:
 
 
 class Stream(httpx.AsyncByteStream):
-    """A stream's body: its parts, a frame sent or a pause in seconds, then its end, or silence where it
-    stays open."""
+    """A stream's body: its parts, a frame sent, a pause in seconds or a step the test takes once the
+    stream is read that far, then its end, or silence where it stays open."""
 
-    def __init__(self, *parts: bytes | float, stays_open: bool = False) -> None:
+    def __init__(self, *parts: bytes | float | Callable[[], None], stays_open: bool = False) -> None:
         self.parts = parts
         self.stays_open = stays_open
         self.closed = False
@@ -55,6 +55,8 @@ class Stream(httpx.AsyncByteStream):
         for part in self.parts:
             if isinstance(part, bytes):
                 yield part
+            elif callable(part):
+                part()
             else:
                 await asyncio.sleep(part)
         if self.stays_open:
@@ -145,6 +147,16 @@ def wire_item(
         "awaiting_read": awaiting_read,
         "pilots_work": pilots_work,
     }
+
+
+class Pauses:
+    """Takes the pauses asked for, none of them waited."""
+
+    def __init__(self) -> None:
+        self.taken: list[float] = []
+
+    async def __call__(self, seconds: float) -> None:
+        self.taken.append(seconds)
 
 
 class FakePilot:

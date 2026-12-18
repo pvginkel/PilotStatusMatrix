@@ -12,6 +12,7 @@ from fake_pilot import (
     SECRET,
     TOKEN_URL,
     FakePilot,
+    Pauses,
     Stream,
     frame,
     message,
@@ -37,16 +38,6 @@ class Clock:
 
     def __call__(self) -> float:
         return self.now
-
-
-class Pauses:
-    """Takes the pauses ``follow`` asks for, none of them waited."""
-
-    def __init__(self) -> None:
-        self.taken: list[float] = []
-
-    async def __call__(self, seconds: float) -> None:
-        self.taken.append(seconds)
 
 
 def pilot(fake: FakePilot, clock: Clock | None = None, pauses: Pauses | None = None) -> Pilot:

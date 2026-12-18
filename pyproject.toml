@@ -5,6 +5,7 @@ description = "The status matrix glue: renders Pilot's projects onto the 8x8 LED
 requires-python = ">=3.13"
 dependencies = [
     "httpx>=0.29.0",
+    "paho-mqtt>=2.2.0",
     "pydantic>=2.14.4",
 ]
 
