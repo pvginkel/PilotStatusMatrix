@@ -1,0 +1,51 @@
+"""Builders for what the board reads of Pilot, with the defaults a test does not care about."""
+
+from pilot_status_matrix.project import Head, Item, Progress, Project, Tab, Work
+
+OPERATOR = "pvginkel"
+
+
+def run(seq: int, done: int = 0, total: int = 0) -> Work:
+    return Work(seq=seq, pilots_own=False, steps_done=done, steps_total=total)
+
+
+def job(seq: int) -> Work:
+    return Work(seq=seq, pilots_own=True, steps_done=0, steps_total=0)
+
+
+def head(
+    running: tuple[Work, ...] = (),
+    stopped: tuple[Work, ...] = (),
+    progress: tuple[int, int] = (0, 0),
+    members: tuple[str, ...] = (OPERATOR,),
+) -> Head:
+    return Head(members=members, progress=Progress(*progress), running_work=running, stopped_work=stopped)
+
+
+def item(
+    seq: int,
+    kind: str = "question",
+    *,
+    for_handle: str | None = None,
+    urgent: bool = False,
+    folded: bool = False,
+    awaiting_read: bool = False,
+    pilots_work: bool = False,
+) -> Item:
+    return Item(
+        seq=seq,
+        kind=kind,
+        for_handle=for_handle,
+        urgent=urgent,
+        folded=folded,
+        awaiting_read=awaiting_read,
+        pilots_work=pilots_work,
+    )
+
+
+def project(the_head: Head | None = None, items: tuple[Item, ...] = ()) -> Project:
+    return Project(head=the_head or head(), items=items)
+
+
+def tab(id: int, state: str = "open", status: str | None = "idle") -> Tab:
+    return Tab(id=id, state=state, status=status)

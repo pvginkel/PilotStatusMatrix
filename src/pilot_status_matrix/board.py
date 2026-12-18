@@ -1,0 +1,144 @@
+"""The board every display shows: a row to a project, its bar in the first five columns and its
+dots in the last three, rendered as the display's screen."""
+
+import json
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from typing import NamedTuple
+
+from pilot_status_matrix.progress import Record, follow
+from pilot_status_matrix.project import Item, Project, Tab
+
+WIDTH = 8
+HEIGHT = 8
+BAR = 5
+DOTS = 3
+
+PAUSED = frozenset({"paused", "pausing"})
+ASKS = frozenset({"decision", "confirmation", "question", "action", "document", "review", "archive_question"})
+WAITS = frozenset({"card_wait", "timed_wait"})
+
+
+class Pixel(NamedTuple):
+    red: int
+    green: int
+    blue: int
+    brightness: int  # 0 to 255, scaling the three
+
+
+DARK = Pixel(0, 0, 0, 0)
+
+
+@dataclass(frozen=True)
+class Colour:
+    red: int
+    green: int
+    blue: int
+    brightness: float = 1.0  # 0 to 1
+
+    def at(self, level: float) -> Pixel:
+        brightness = round(255 * self.brightness * level)
+        return Pixel(self.red, self.green, self.blue, brightness) if brightness else DARK
+
+
+@dataclass(frozen=True)
+class Palette:
+    running: Colour = Colour(0x1F, 0xBD, 0x59)
+    paused: Colour = Colour(0xFF, 0xFF, 0xFF)  # also anything else scheduled
+    stopped: Colour = Colour(0xEF, 0x43, 0x43)
+    nothing_scheduled: Colour = Colour(0xFF, 0xFF, 0xFF, 0.2)
+    urgent: Colour = Colour(0xF9, 0x70, 0x15)
+    ask: Colour = Colour(0x56, 0x8E, 0xD2)
+    first_pixel: float = 0.2  # the least a bar's first pixel shows, a share of its colour's brightness
+
+
+@dataclass(frozen=True)
+class Screen:
+    pixels: tuple[Pixel, ...]  # row by row from the top left
+
+    def payload(self) -> str:
+        """The screen as the display's topic carries it, eight hex digits a pixel."""
+        pixels = "".join(f"{p.red:02X}{p.green:02X}{p.blue:02X}{p.brightness:02X}" for p in self.pixels)
+        return json.dumps({"width": WIDTH, "height": HEIGHT, "pixels": pixels})
+
+
+def render(
+    tabs: Sequence[Tab],
+    projects: Mapping[int, Project],
+    kept: Mapping[int, Record],
+    *,
+    handle: str,
+    palette: Palette,
+    following: bool,
+) -> tuple[Screen, dict[int, Record]]:
+    """The screen and the records to keep next, from a read of Pilot and the records kept.
+
+    ``tabs`` is the project list in its order, and ``projects`` holds the head and the open items of
+    each open project. Every open project's record is followed, its row shown or not; ``following``
+    is ``follow``'s. The rows are the open projects that are neither paused nor pausing, those the
+    operator ``handle`` is a member of first, then the rest, each in the list's order: the first
+    eight of them, the rows below the last dark.
+    """
+    open_tabs = [tab for tab in tabs if tab.state == "open"]
+    records = {tab.id: follow(kept.get(tab.id), projects[tab.id].head, following=following) for tab in open_tabs}
+    shown = sorted(
+        (tab for tab in open_tabs if tab.status not in PAUSED),
+        key=lambda tab: handle not in projects[tab.id].head.members,
+    )
+    rows = [_row(projects[tab.id], records[tab.id], handle, palette) for tab in shown[:HEIGHT]]
+    rows += [(DARK,) * WIDTH] * (HEIGHT - len(rows))
+    return Screen(tuple(pixel for row in rows for pixel in row)), records
+
+
+def _row(project: Project, record: Record, handle: str, palette: Palette) -> tuple[Pixel, ...]:
+    colour, length = _bar(project, record, palette)
+    return _bar_pixels(colour, length, palette.first_pixel) + _dots(project.items, handle, palette)
+
+
+def _bar(project: Project, record: Record, palette: Palette) -> tuple[Colour, float]:
+    """The bar's colour and length: the first state that holds wins."""
+    head = project.head
+    if head.stopped_work:
+        return palette.stopped, record.red
+    if any(not work.pilots_own for work in head.running_work):
+        return palette.running, record.stretch.p
+    if _scheduled(project):
+        return palette.paused, head.progress.fraction
+    return palette.nothing_scheduled, 1.0
+
+
+def _scheduled(project: Project) -> bool:
+    """Whether a job of Pilot's runs or waits to, a wait is open, or a run halted at the usage limit
+    waits for its nudge: an open work item in neither of the head's lists."""
+    head = project.head
+    listed = {work.seq for work in (*head.running_work, *head.stopped_work)}
+    return bool(head.running_work) or any(
+        item.kind in WAITS or (item.kind == "work" and item.seq not in listed) for item in project.items
+    )
+
+
+def _bar_pixels(colour: Colour, length: float, first_pixel: float) -> tuple[Pixel, ...]:
+    """A pixel is a fifth of the bar, and the leading pixel's brightness carries the rest. The first
+    pixel's runs from ``first_pixel`` up, so that a bar at nothing still shows it dim and no
+    project's row is dark, while each step of a long run still moves it."""
+    fifths = length * BAR
+    levels = [min(1.0, max(0.0, fifths - column)) for column in range(BAR)]
+    levels[0] = first_pixel + (1 - first_pixel) * levels[0]
+    return tuple(colour.at(level) for level in levels)
+
+
+def _dots(items: Sequence[Item], handle: str, palette: Palette) -> tuple[Pixel, ...]:
+    """The three most recent items that take a dot, the newest first."""
+    colours = [colour for item in sorted(items, key=lambda item: -item.seq) if (colour := _dot(item, handle, palette))]
+    dots = tuple(colour.at(1.0) for colour in colours[:DOTS])
+    return dots + (DARK,) * (DOTS - len(dots))
+
+
+def _dot(item: Item, handle: str, palette: Palette) -> Colour | None:
+    if item.for_handle not in (None, handle) or item.folded or item.pilots_work or item.awaiting_read:
+        return None
+    if item.urgent:
+        return palette.urgent
+    if item.kind in ASKS:
+        return palette.ask
+    return None
