@@ -8,8 +8,9 @@ says where it lives.
 ## Repo structure
 
 - `src/pilot_status_matrix/` — the package; `tests/` — its pytest suite.
-- `docs/` — the change discipline every change obeys (`change-discipline.md`) and the slice test
-  and doc plans the dev pipeline runs; `.aiworkflowrc` points the pipeline at them.
+- `docs/` — the change discipline every change obeys (`change-discipline.md`), the slice test
+  and doc plans the dev pipeline runs (`.aiworkflowrc` points it at them), and the glue's design
+  as built, a subject to a doc, which `README.md` lists.
 - `../PilotStatusMatrixSpecs` — the spec repository, a separate git repository shared by every
   environment of this project: commit there by path (`git commit -- <paths>`), never `git add -A`.
 

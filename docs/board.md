@@ -1,0 +1,79 @@
+# The board
+
+Every display shows the same board: eight rows of eight pixels, a row to a project. A row's first
+five columns are the project's bar, its last three the project's dots. The glue renders it from
+what it read of Pilot (the project list, and each open project's head and open items) and from the
+records it keeps of the open projects ([`progress.md`](progress.md)).
+
+## The rows
+
+A row goes to each open project that is neither paused nor pausing: drafts and finished projects
+take none.
+
+The rows follow the app's order: first the projects whose members include the operator, named by
+the handle `OPERATOR_HANDLE` sets, then the others, each in the order of Pilot's project list. The
+first eight of them show, and no more: nothing scrolls. The rows below the last project stay dark.
+
+## The bar
+
+The bar's colour is the first of these that holds:
+
+| colour | when | length |
+|---|---|---|
+| red | a work item of the project is stopped or failed, one of Pilot's own jobs included | where the bar stood when the red began ([`progress.md`](progress.md)) |
+| green | a work item that is not one of Pilot's own jobs runs, starts or is held | the progress of its stretch ([`progress.md`](progress.md)) |
+| white | something is scheduled: one of Pilot's own jobs runs, starts or is held; a wait on a card or a time is open; or a run halted at the usage limit waits for its nudge (an open work item that the head lists neither as running nor as stopped) | the plan's steps done out of its total, nothing where the plan has none |
+| dim white | nothing else holds | all five pixels |
+
+Each pixel is a fifth of the bar. A pixel the bar covers whole shows at its colour's brightness,
+and the leading pixel at the share of its fifth that the bar covers, so that a run of 30 steps
+still moves the bar at each step.
+
+The first pixel's brightness runs from `FIRST_PIXEL`, a share of its colour's (0.2 unless set), up
+to the full colour. A green, red or white bar at or near nothing thus still shows its first pixel,
+dim in its colour, unless `FIRST_PIXEL` is 0.
+
+## The dots
+
+The three dot columns show the three most recent of the project's open items that take a dot, the
+newest in the sixth column; a column with no item left to show stays dark. An item takes a dot
+when it is for nobody or for the operator, is not folded, has no work of Pilot's busy with it and
+is not awaiting its read, and then:
+
+- **orange**, when it is urgent, whatever its kind;
+- **blue**, when it asks something: a decision, a confirmation, a question, an action, a document,
+  a review or an archive question.
+
+An item of another kind takes none unless it is urgent: the opening, a work item, a wait, a notice,
+a debrief's notice.
+
+## The colours
+
+Each colour is a setting of the glue's ([README](../README.md#configuration)), and defaults to the
+app's own:
+
+| colour | setting | default |
+|---|---|---|
+| green | `COLOUR_RUNNING` | `#1FBD59` |
+| white | `COLOUR_PAUSED` | `#FFFFFF` |
+| red | `COLOUR_STOPPED` | `#EF4343` |
+| dim white | `COLOUR_NOTHING_SCHEDULED` | `#FFFFFF@0.2` |
+| orange | `COLOUR_URGENT` | `#F97015` |
+| blue | `COLOUR_ASK` | `#568ED2` |
+
+A colour is its red, green and blue, then a brightness from 0 to 1 that scales them on the display,
+1 where the setting gives none.
+
+## The screen
+
+The board goes to each display's topic ([`broker.md`](broker.md)) as the display's screen
+payload:
+
+```json
+{"width": 8, "height": 8, "pixels": "…"}
+```
+
+`pixels` holds the 64 pixels row by row from the top left, eight hex digits a pixel: red, green,
+blue and brightness, each a byte. A lit pixel carries its colour's red, green and blue, and as its
+brightness 255 times its colour's brightness times how bright the pixel shows, rounded. A pixel
+whose brightness rounds to 0 is dark, `00000000`.

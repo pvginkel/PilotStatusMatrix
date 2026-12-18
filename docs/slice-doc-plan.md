@@ -11,11 +11,12 @@ actually reached it.
 
 ### 1. `docs/`
 
-Small topic docs, one subject each. Today it holds only the three the pipeline reads: the change
-discipline, the slice testing strategy and this plan. As slices build the glue, its design as built
-lands here, one subject to a doc. The design's source, the page in Pilot's status-matrix project and
-the handover it changed ([`change-discipline.md`](change-discipline.md)), is an input, not
-documentation, and a doc here never points a reader back at it for how something works.
+Small topic docs, one subject each: the three the pipeline reads (the change discipline, the
+slice testing strategy and this plan), and the glue's design as built, which the README lists. A
+slice that changes the design rewrites the doc of its subject, or adds one for a subject that is
+new, and keeps the README's list true. The design's source, the page in Pilot's status-matrix
+project and the handover it changed ([`change-discipline.md`](change-discipline.md)), is an input,
+not documentation, and a doc here never points a reader back at it for how something works.
 
 A slice that changes what the three pipeline docs describe updates them: a live check that now
 exists, a Jenkins job that now builds the repo, a push that now deploys. The last of those changes
@@ -23,8 +24,9 @@ exists, a Jenkins job that now builds the repo, a push that now deploys. The las
 
 ### 2. `README.md`
 
-What the glue is and how to develop it: uv, Python 3.13, the commands. The slice that makes the
-service runnable adds the configuration it reads and how to run it. Later slices keep it true.
+What the glue is, the list of its design docs, how to run it with the configuration it reads, its
+image and the job that builds it, and how to develop it: uv, Python 3.13, the commands. A slice
+that changes any of these keeps it true.
 
 ### 3. `CLAUDE.md`
 

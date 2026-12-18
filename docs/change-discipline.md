@@ -31,8 +31,9 @@ them:
 - **The screen payload.** Its shape, `{"width": 8, "height": 8, "pixels": "…"}` with eight hex
   digits per pixel (red, green, blue, brightness), is what the display firmware parses. A change to
   it is a change in another repo first, and a slice that needs one says so in its close-out.
-- **Whatever the glue keeps retained.** The next version reads it back, so a slice that changes
-  its shape says in its plan what the first start after the deploy does with the old one.
+- **Whatever the glue keeps retained**, the records of its open projects
+  ([`broker.md`](broker.md#the-records-kept)). The next version reads it back, so a slice that
+  changes its shape says in its plan what the first start after the deploy does with the old one.
 
 Behind those, internal interfaces change cleanly: one repo, one service, no other consumers.
 Change the code and fix the callers, with no shim, adapter or compatibility parameter.

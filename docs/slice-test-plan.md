@@ -47,11 +47,14 @@ the network's fault.
 
 ## 2. The live check
 
-There is none yet, and this step is skipped with that said in the close-out. The package holds no
-runnable service: the slice that writes the glue writes this step too, by running it before it
+There is none, and this step is skipped with that said in the close-out. The glue runs
+([README](../README.md#running)), but this environment holds none of its credentials, neither a
+client of Pilot's sign-in service nor a login on the broker, so nothing here runs it against the
+live systems; it first runs against them in its deploy, from pvginkel/PilotDeploy. The slice that
+brings this environment what a live check needs writes this step, by running the check before it
 writes it down. How the check touches the live systems is ruled in that slice's plan, per
-[`change-discipline.md`](change-discipline.md), "The live systems". Until that slice has written
-it, no criterion passes on a live check.
+[`change-discipline.md`](change-discipline.md), "The live systems". Until then, no criterion passes
+on a live check.
 
 ## 3. Push, and follow the build
 
