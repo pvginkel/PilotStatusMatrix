@@ -1,0 +1,17 @@
+# The curated entry points for PilotStatusMatrix.
+# Schema: https://kubecoder.home/help/reference/project-yaml/
+# The `cexec python` prefix belongs here only: CI runs the same commands bare.
+# No Jenkins job builds this repository yet, so `root` names none.
+projects:
+  root:
+    description: >-
+      The status matrix glue: a Python (uv) service that reads Pilot, renders an 8 by 8 board and
+      publishes it over MQTT to the LED displays.
+    setup: cexec python uv sync --locked
+    # The package's wheel and sdist, into the gitignored dist/; the image build joins this verb
+    # with the Dockerfile.
+    build: cexec python uv build
+    test: cexec python uv run pytest
+    lint:
+      - cexec python uv run ruff check .
+      - cexec python uv run ruff format --check .

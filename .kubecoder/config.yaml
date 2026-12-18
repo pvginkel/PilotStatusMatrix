@@ -1,0 +1,19 @@
+# The environment for PilotStatusMatrix, the status matrix glue.
+# Schema: https://kubecoder.home/help/reference/config-yaml/
+repos:
+  - url: https://github.com/pvginkel/PilotStatusMatrixSpecs
+    shared: true
+capabilities:
+  github: rw
+tools:
+  - use: python
+# The glue ships as an image; its Dockerfile is built here by hand before Jenkins builds it.
+imageBuilder: true
+preamble:
+  instructions: |
+    Python and uv live in the `python` tool container: there is no uv in the dev container, so a
+    uv command runs as `cexec python uv …`, or through the `kc project` verbs from
+    /work/PilotStatusMatrix.
+    /work/PilotStatusMatrixSpecs is a shared working tree, mounted into every environment of this
+    project: stage nothing until you commit, and commit by path (`git commit -- <paths>`), never
+    `git add -A`.
