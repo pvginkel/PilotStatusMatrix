@@ -1,0 +1,22 @@
+# What the dev pipeline reads about this project.
+# Schema: ${CLAUDE_PLUGIN_ROOT}/docs/project-contract.md
+
+spec_repo = "../PilotStatusMatrixSpecs"
+design_philosophy = "docs/change-discipline.md"
+
+[test_phase]
+# Local verification: nothing of this repo is deployed from it. The doc runs the
+# suites here, then pushes.
+strategy = "docs/slice-test-plan.md"
+
+[doc_phase]
+plan = "docs/slice-doc-plan.md"
+
+[push]
+enabled = true
+# A push reaches origin and nothing else: no Jenkins job builds this repo, and
+# the glue's deploy is PilotDeploy's work, not a push here.
+deploys = false
+
+# No [devlock]: there is no dev instance to contend over.
+# No [migrations]: the repo keeps none.

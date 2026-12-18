@@ -8,6 +8,8 @@ pvginkel/PilotAppSpecs `handovers/status-matrix_2026-12-13.md`.
 ## Repo structure
 
 - `src/pilot_status_matrix/` — the package; `tests/` — its pytest suite.
+- `docs/` — the change discipline every change obeys (`change-discipline.md`) and the slice test
+  and doc plans the dev pipeline runs; `.aiworkflowrc` points the pipeline at them.
 - `../PilotStatusMatrixSpecs` — the spec repository, a separate git repository shared by every
   environment of this project: commit there by path (`git commit -- <paths>`), never `git add -A`.
 
