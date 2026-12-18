@@ -1,7 +1,7 @@
 # PilotStatusMatrix
 
-The status matrix glue: a Python service that reads Pilot, renders an 8 by 8 board with one row
-per active project, and publishes it over MQTT to the LED displays on the operator's desk.
+The status matrix glue: a Python service that reads Pilot, renders an 8 by 8 board, and publishes it
+over MQTT to the LED displays on the operator's desk.
 
 ## Development
 

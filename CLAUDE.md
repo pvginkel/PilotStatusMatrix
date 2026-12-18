@@ -1,9 +1,9 @@
 # PilotStatusMatrix
 
-The status matrix glue: a Python (uv) service that reads Pilot, renders an 8 by 8 board with one
-row per active project, and publishes it over MQTT to the LED displays
-(pvginkel/LedPanelController). The design is Pilot's status-matrix project's, in
-pvginkel/PilotAppSpecs `handovers/status-matrix_2026-12-13.md`.
+The status matrix glue: a Python (uv) service that reads Pilot, renders an 8 by 8 board and
+publishes it over MQTT to the LED displays (pvginkel/LedPanelController). The design is the page
+of Pilot's status-matrix project, as the operator changed it there; `docs/change-discipline.md`
+says where it lives.
 
 ## Repo structure
 

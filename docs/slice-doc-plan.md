@@ -13,10 +13,9 @@ actually reached it.
 
 Small topic docs, one subject each. Today it holds only the three the pipeline reads: the change
 discipline, the slice testing strategy and this plan. As slices build the glue, its design as built
-lands here: the board and how it is drawn, the configuration the service reads, the topics it
-publishes and the state it keeps. Pilot's handover (pvginkel/PilotAppSpecs
-`handovers/status-matrix_2026-12-13.md`) is a transient input, not documentation, and a doc here
-never points a reader back at it for how something works.
+lands here, one subject to a doc. The design's source, the page in Pilot's status-matrix project and
+the handover it changed ([`change-discipline.md`](change-discipline.md)), is an input, not
+documentation, and a doc here never points a reader back at it for how something works.
 
 A slice that changes what the three pipeline docs describe updates them: a live check that now
 exists, a Jenkins job that now builds the repo, a push that now deploys. The last of those changes

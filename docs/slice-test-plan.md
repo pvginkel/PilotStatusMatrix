@@ -41,11 +41,9 @@ under `/tmp/kc/project/`; for a red one, that log is the evidence for the findin
 
 There is none yet, and this step is skipped with that said in the close-out. The package holds no
 runnable service: the slice that writes the glue writes this step too, by running it before it
-writes it down. It boots the glue in the `python` sidecar against Pilot's prd, publishes to a topic
-of its own rather than the display's, reads the screen back and clears it, and stops the glue by a
-pid the sidecar wrote ([`change-discipline.md`](change-discipline.md), "The live systems"). Whether
-the broker and a Pilot service user are reachable from this environment is that slice's to settle.
-Until it has, no criterion passes on a live check.
+writes it down. How the check touches the live systems is ruled in that slice's plan, per
+[`change-discipline.md`](change-discipline.md), "The live systems". Until that slice has written
+it, no criterion passes on a live check.
 
 ## 3. Check off `verification.json`
 
