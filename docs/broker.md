@@ -16,7 +16,8 @@ connects again by itself after a drop. A connection the broker refuses is logged
 | `led_panel_controller/<device id>/screen`, for each id in `DEVICE_IDS` | the board's screen payload ([`board.md`](board.md#the-screen)) | the first board after the glue starts, then each board that differs from the last one published |
 | `pilot_status_matrix/state` | the records of the open projects ([below](#the-records-kept)) | whenever they differ from the records last kept, those read back at the start included |
 
-Every message is published retained, at QoS 1. While the broker is not connected, paho holds the
+Each board published is logged at info, its rows as the payload carries them, from the top, a row
+to a word. Every message is published retained, at QoS 1. While the broker is not connected, paho holds the
 message and sends it once it is. A publish the broker refuses is logged as an error.
 
 The glue publishes nothing to a display that is not in `DEVICE_IDS`: a display taken off the list

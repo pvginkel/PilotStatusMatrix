@@ -52,15 +52,15 @@ def test_it_reads_pilot_the_operator_the_displays_and_the_broker() -> None:
     )
 
 
-def test_the_colours_start_from_the_apps_own() -> None:
+def test_the_colours_start_from_the_boards() -> None:
     palette = config.read(ENVIRONMENT).palette
-    assert palette.running == Colour(0x1F, 0xBD, 0x59)
+    assert palette.running == Colour(0x2A, 0xFF, 0x78)
     assert palette.paused == Colour(0xFF, 0xFF, 0xFF)
-    assert palette.stopped == Colour(0xEF, 0x43, 0x43)
-    assert palette.nothing_scheduled == Colour(0xFF, 0xFF, 0xFF, 0.2)
-    assert palette.urgent == Colour(0xF9, 0x70, 0x15)
-    assert palette.ask == Colour(0x56, 0x8E, 0xD2)
-    assert palette.first_pixel == 0.2
+    assert palette.stopped == Colour(0xFF, 0x47, 0x47)
+    assert palette.nothing_scheduled == Colour(0xFF, 0xFF, 0xFF, 0.4)
+    assert palette.urgent == Colour(0xFF, 0x73, 0x16)
+    assert palette.ask == Colour(0x68, 0xAC, 0xFF)
+    assert palette.first_pixel == 0.4
 
 
 def test_each_colour_and_the_first_pixel_are_set_by_the_configuration() -> None:

@@ -84,7 +84,7 @@ def test_the_screen_is_the_displays_payload() -> None:
     payload = json.loads(screen.payload())
     assert payload["width"] == 8
     assert payload["height"] == 8
-    assert payload["pixels"] == "1FBD59FF" + "1FBD59FF" + "1FBD5980" + "00000000" * 61
+    assert payload["pixels"] == "2AFF78FF" + "2AFF78FF" + "2AFF7880" + "00000000" * 61
     assert screen.payload().startswith('{"width": 8, "height": 8, "pixels": "')
 
 
@@ -223,8 +223,8 @@ def test_white_shows_the_plans_steps_as_they_stand() -> None:
     assert bar(project(head(progress=(4, 20)), waiting)) == "W...."
 
 
-def test_nothing_scheduled_is_all_five_pixels_white_at_a_fifth() -> None:
-    assert draw((tab(1), project()))[0].pixels[:5] == (Pixel(0xFF, 0xFF, 0xFF, 51),) * 5
+def test_nothing_scheduled_is_all_five_pixels_dim_white() -> None:
+    assert draw((tab(1), project()))[0].pixels[:5] == (Pixel(0xFF, 0xFF, 0xFF, 102),) * 5
 
 
 def test_a_pixel_is_a_fifth_of_the_bar_and_the_leading_pixel_carries_the_rest() -> None:
@@ -232,7 +232,7 @@ def test_a_pixel_is_a_fifth_of_the_bar_and_the_leading_pixel_carries_the_rest() 
     assert draw((tab(1), project(head(running=(run(1, 1, 2),)))))[0].pixels[:5] == (
         green.at(1.0),
         green.at(1.0),
-        Pixel(0x1F, 0xBD, 0x59, 128),
+        Pixel(0x2A, 0xFF, 0x78, 128),
         DARK,
         DARK,
     )
@@ -271,18 +271,18 @@ def test_a_full_green_bar_still_runs_and_done_differs_in_colour() -> None:
     ],
 )
 def test_a_bar_at_nothing_shows_its_first_pixel_dim_in_its_colour(read: Project, colour: Colour) -> None:
-    assert draw((tab(1), read))[0].pixels[:5] == (colour.at(0.2), DARK, DARK, DARK, DARK)
+    assert draw((tab(1), read))[0].pixels[:5] == (colour.at(PALETTE.first_pixel), DARK, DARK, DARK, DARK)
 
 
 def test_a_bar_near_nothing_shows_its_first_pixel_a_little_brighter() -> None:
     screen, _ = draw((tab(1), project(head(running=(run(1, 1, 100),)))))
-    assert screen.pixels[:5] == (Pixel(0x1F, 0xBD, 0x59, 61), DARK, DARK, DARK, DARK)
+    assert screen.pixels[:5] == (Pixel(0x2A, 0xFF, 0x78, 110), DARK, DARK, DARK, DARK)
 
 
 def test_how_dim_the_first_pixel_shows_is_the_palettes() -> None:
     palette = Palette(first_pixel=0.1)
     screen, _ = draw((tab(1), project(head(running=(run(1),)))), palette=palette)
-    assert screen.pixels[0] == Pixel(0x1F, 0xBD, 0x59, 26)
+    assert screen.pixels[0] == Pixel(0x2A, 0xFF, 0x78, 26)
 
 
 # The dots
@@ -348,14 +348,15 @@ def test_the_three_most_recent_show_the_newest_in_column_6() -> None:
 # The colours
 
 
-def test_the_colours_start_from_the_pages() -> None:
+def test_the_colours_start_from_the_boards() -> None:
     assert Palette() == Palette(
-        running=Colour(0x1F, 0xBD, 0x59),
+        running=Colour(0x2A, 0xFF, 0x78),
         paused=Colour(0xFF, 0xFF, 0xFF),
-        stopped=Colour(0xEF, 0x43, 0x43),
-        nothing_scheduled=Colour(0xFF, 0xFF, 0xFF, 0.2),
-        urgent=Colour(0xF9, 0x70, 0x15),
-        ask=Colour(0x56, 0x8E, 0xD2),
+        stopped=Colour(0xFF, 0x47, 0x47),
+        nothing_scheduled=Colour(0xFF, 0xFF, 0xFF, 0.4),
+        urgent=Colour(0xFF, 0x73, 0x16),
+        ask=Colour(0x68, 0xAC, 0xFF),
+        first_pixel=0.4,
     )
 
 

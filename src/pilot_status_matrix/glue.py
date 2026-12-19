@@ -130,7 +130,7 @@ class Glue:
             payload = screen.payload()
             for device_id in self._settings.devices:
                 self._broker.publish(screen_topic(device_id), payload)
-            logger.info("Published the board to %d displays", len(self._settings.devices))
+            logger.info("Published the board to %d displays: %s", len(self._settings.devices), " ".join(screen.rows()))
             self._screen = screen
         if records != self._kept:
             self._broker.publish(KEPT_TOPIC, _KEPT.dump_json(records))

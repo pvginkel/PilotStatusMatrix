@@ -34,7 +34,7 @@ Each pixel is a fifth of the bar. A pixel the bar covers whole shows at its colo
 and the leading pixel at the share of its fifth that the bar covers, so that a run of 30 steps
 still moves the bar at each step.
 
-The first pixel's brightness runs from `FIRST_PIXEL`, a share of its colour's (0.2 unless set), up
+The first pixel's brightness runs from `FIRST_PIXEL`, a share of its colour's (0.4 unless set), up
 to the full colour. A green, red or white bar at or near nothing thus still shows its first pixel,
 dim in its colour, unless `FIRST_PIXEL` is 0.
 
@@ -54,20 +54,24 @@ a debrief's notice.
 
 ## The colours
 
-Each colour is a setting of the glue's ([README](../README.md#configuration)). The green, the red,
-the orange and the blue default to the app's own; the two whites are the board's:
+Each colour is a setting of the glue's ([README](../README.md#configuration)). Its default is
+tuned on the display. The green, the red, the orange and the blue are the app's own hues, each
+raised until its strongest channel is full, since the display shows each channel as given; the two
+whites are the board's:
 
-| colour | setting | default |
-|---|---|---|
-| green | `COLOUR_RUNNING` | `#1FBD59` |
-| white | `COLOUR_PAUSED` | `#FFFFFF` |
-| red | `COLOUR_STOPPED` | `#EF4343` |
-| dim white | `COLOUR_NOTHING_SCHEDULED` | `#FFFFFF@0.2` |
-| orange | `COLOUR_URGENT` | `#F97015` |
-| blue | `COLOUR_ASK` | `#568ED2` |
+| colour | setting | default | the app's |
+|---|---|---|---|
+| green | `COLOUR_RUNNING` | `#2AFF78` | `#1FBD59` |
+| white | `COLOUR_PAUSED` | `#FFFFFF` | |
+| red | `COLOUR_STOPPED` | `#FF4747` | `#EF4343` |
+| dim white | `COLOUR_NOTHING_SCHEDULED` | `#FFFFFF@0.4` | |
+| orange | `COLOUR_URGENT` | `#FF7316` | `#F97015` |
+| blue | `COLOUR_ASK` | `#68ACFF` | `#568ED2` |
 
 A colour is its red, green and blue, then a brightness from 0 to 1 that scales them on the display,
-1 where the setting gives none.
+1 where the setting gives none. The display takes a brightness through its gamma, and scales it
+again by the light in the room (pvginkel/LedPanelController's `docs/design.md`), so a dim
+brightness shows far dimmer than its share, and dark in a dim room.
 
 ## The screen
 

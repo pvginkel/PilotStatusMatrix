@@ -44,13 +44,13 @@ colour is `#RRGGBB`, then optionally `@` and a brightness from 0 to 1:
 
 | setting | default |
 |---|---|
-| `COLOUR_RUNNING` | `#1FBD59` |
+| `COLOUR_RUNNING` | `#2AFF78` |
 | `COLOUR_PAUSED` | `#FFFFFF` |
-| `COLOUR_STOPPED` | `#EF4343` |
-| `COLOUR_NOTHING_SCHEDULED` | `#FFFFFF@0.2` |
-| `COLOUR_URGENT` | `#F97015` |
-| `COLOUR_ASK` | `#568ED2` |
-| `FIRST_PIXEL` | `0.2`, the share of its colour's brightness a bar's first pixel starts from, 0 to 1 |
+| `COLOUR_STOPPED` | `#FF4747` |
+| `COLOUR_NOTHING_SCHEDULED` | `#FFFFFF@0.4` |
+| `COLOUR_URGENT` | `#FF7316` |
+| `COLOUR_ASK` | `#68ACFF` |
+| `FIRST_PIXEL` | `0.4`, the share of its colour's brightness a bar's first pixel starts from, 0 to 1 |
 
 The secrets are `PILOT_SERVICE_CLIENT_SECRET` and `MQTT_PASSWORD`.
 

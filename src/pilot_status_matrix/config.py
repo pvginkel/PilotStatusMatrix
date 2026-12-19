@@ -1,8 +1,8 @@
 """The glue's configuration, read from its environment at start.
 
 Pilot's address and its service user's client are named as Pilot's MCP process names its own, the
-broker's settings as IoT Support's backend names them. The colours default to the app's own, each
-``#RRGGBB``, then optionally ``@`` and a brightness from 0 to 1.
+broker's settings as IoT Support's backend names them. A colour is ``#RRGGBB``, then optionally ``@``
+and a brightness from 0 to 1; each defaults to the board's (``Palette``).
 """
 
 import re

@@ -44,13 +44,13 @@ class Colour:
 
 @dataclass(frozen=True)
 class Palette:
-    running: Colour = Colour(0x1F, 0xBD, 0x59)
+    running: Colour = Colour(0x2A, 0xFF, 0x78)
     paused: Colour = Colour(0xFF, 0xFF, 0xFF)  # also a project that waits
-    stopped: Colour = Colour(0xEF, 0x43, 0x43)
-    nothing_scheduled: Colour = Colour(0xFF, 0xFF, 0xFF, 0.2)
-    urgent: Colour = Colour(0xF9, 0x70, 0x15)
-    ask: Colour = Colour(0x56, 0x8E, 0xD2)
-    first_pixel: float = 0.2  # the least a bar's first pixel shows, a share of its colour's brightness
+    stopped: Colour = Colour(0xFF, 0x47, 0x47)
+    nothing_scheduled: Colour = Colour(0xFF, 0xFF, 0xFF, 0.4)
+    urgent: Colour = Colour(0xFF, 0x73, 0x16)
+    ask: Colour = Colour(0x68, 0xAC, 0xFF)
+    first_pixel: float = 0.4  # the least a bar's first pixel shows, a share of its colour's brightness
 
 
 @dataclass(frozen=True)
@@ -59,8 +59,12 @@ class Screen:
 
     def payload(self) -> str:
         """The screen as the display's topic carries it, eight hex digits a pixel."""
-        pixels = "".join(f"{p.red:02X}{p.green:02X}{p.blue:02X}{p.brightness:02X}" for p in self.pixels)
-        return json.dumps({"width": WIDTH, "height": HEIGHT, "pixels": pixels})
+        return json.dumps({"width": WIDTH, "height": HEIGHT, "pixels": "".join(self.rows())})
+
+    def rows(self) -> list[str]:
+        """The pixels as the payload carries them, a row to a string from the top."""
+        pixels = [f"{p.red:02X}{p.green:02X}{p.blue:02X}{p.brightness:02X}" for p in self.pixels]
+        return ["".join(pixels[row * WIDTH : (row + 1) * WIDTH]) for row in range(HEIGHT)]
 
 
 def render(

@@ -1,6 +1,7 @@
 import asyncio
 import dataclasses
 import json
+import logging
 from typing import Any
 
 import pytest
@@ -46,10 +47,10 @@ SETTINGS = Settings(
 )
 
 DARK = "00000000"
-GREEN = "1FBD59FF"
-NOTHING_SCHEDULED = "FFFFFF33"
-ASK = "568ED2FF"
-URGENT = "F97015FF"
+GREEN = "2AFF78FF"
+NOTHING_SCHEDULED = "FFFFFF66"
+ASK = "68ACFFFF"
+URGENT = "FF7316FF"
 DARK_ROW = [DARK] * 8
 
 REFUSED = 401
@@ -119,7 +120,10 @@ def reads(*numbers: int) -> list[str]:
 OPENS = ["GET /api/sse/stream"]
 
 
-async def test_the_start_reads_everything_and_publishes_the_board_to_every_display() -> None:
+async def test_the_start_reads_everything_and_publishes_the_board_to_every_display(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.INFO, logger="pilot_status_matrix.glue")
     fake, mqtt = FakePilot(), FakeMqtt()
     open_project(fake, 1, items=(wire_item(5, "decision", for_handle=OPERATOR), wire_item(6, for_handle="someone")))
     fake.tabs.append(wire_tab(2, "draft", None))
@@ -131,6 +135,9 @@ async def test_the_start_reads_everything_and_publishes_the_board_to_every_displ
 
     assert fake.asked() == OPENS + reads(1, 4) + OPENS
     assert boards(mqtt) == [[[NOTHING_SCHEDULED] * 5 + [ASK, DARK, DARK]] + [DARK_ROW] * 7]
+    published = [record.getMessage() for record in caplog.records if record.name == "pilot_status_matrix.glue"]
+    first = NOTHING_SCHEDULED * 5 + ASK + DARK * 2
+    assert f"Published the board to 2 displays: {first} {' '.join([DARK * 8] * 7)}" in published
 
 
 async def test_an_event_reads_its_project_again_and_publishes_the_changed_board_to_every_display() -> None:
@@ -233,7 +240,7 @@ async def test_a_start_resumes_from_records_kept_in_their_first_shape() -> None:
     await run_glue(fake, mqtt)
 
     assert kept(mqtt)[str(project_id(1))]["red"] == pytest.approx(0.4)
-    assert boards(mqtt)[0][0][:5] == ["EF4343FF", "EF4343FF", DARK, DARK, DARK]
+    assert boards(mqtt)[0][0][:5] == ["FF4747FF", "FF4747FF", DARK, DARK, DARK]
 
 
 async def test_records_kept_in_another_shape_stop_the_start_before_pilot_is_read() -> None:
@@ -280,7 +287,7 @@ async def test_a_stretch_the_glue_sees_begin_starts_at_nothing() -> None:
     await run_glue(fake, mqtt)
 
     assert kept(mqtt)[str(project_id(1))]["stretch"]["p"] == 0.0
-    assert boards(mqtt)[-1][0][:5] == ["1FBD5933", DARK, DARK, DARK, DARK]
+    assert boards(mqtt)[-1][0][:5] == ["2AFF7866", DARK, DARK, DARK, DARK]
 
 
 async def test_pilot_is_read_at_a_start_a_drop_or_an_event_and_at_no_other_time() -> None:
