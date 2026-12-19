@@ -156,6 +156,15 @@ def test_a_stopped_job_alone_turns_red_where_the_plan_stood() -> None:
     assert record.red == pytest.approx(0.3)
 
 
+def test_a_run_that_published_no_steps_turns_red_where_the_plan_stood() -> None:
+    record = walk(
+        QUIET,
+        head(running=(run(1),), progress=(3, 10)),
+        head(stopped=(run(1),), progress=(3, 10)),
+    )
+    assert record.red == pytest.approx(0.3)
+
+
 def test_a_stopped_job_beside_a_run_turns_red_where_the_run_stood() -> None:
     record = walk(
         QUIET,

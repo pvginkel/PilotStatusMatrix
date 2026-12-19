@@ -201,6 +201,25 @@ def test_the_first_state_that_holds_wins(read: Project, expected: str) -> None:
     assert (pixel == PALETTE.nothing_scheduled.at(1.0)) == (expected == "nothing scheduled")
 
 
+def test_a_run_that_published_no_steps_shows_the_plans_steps_in_green() -> None:
+    assert bar(project(head(running=(run(1),), progress=(12, 14)))) == "GGGGg"
+
+
+def test_a_run_switches_to_its_stretch_once_it_publishes_its_steps() -> None:
+    screen, kept = draw((tab(1), project(head(running=(run(1),), progress=(12, 14)))))
+    assert rows(screen)[0][:5] == "GGGGg"
+    published, kept = draw(
+        (tab(1), project(head(running=(run(1, 1, 10),), progress=(12, 14)))), kept=kept, following=True
+    )
+    assert rows(published)[0][:5] == "g...."
+    moved, _ = draw((tab(1), project(head(running=(run(1, 6, 10),), progress=(12, 14)))), kept=kept, following=True)
+    assert rows(moved)[0][:5] == "GGg.."
+
+
+def test_one_run_with_its_steps_published_gives_the_bar_its_stretch() -> None:
+    assert bar(project(head(running=(run(1), run(2, 2, 4)), progress=(12, 14)))) == "GGg.."
+
+
 def test_a_job_of_pilots_shows_the_plans_steps_in_green() -> None:
     assert bar(project(head(running=(job(1),), progress=(4, 10)))) == "GG..."
     assert bar(project(head(running=(job(1),), progress=(4, 20)))) == "G...."

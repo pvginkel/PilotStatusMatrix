@@ -105,9 +105,9 @@ def _bar(project: Project, record: Record, palette: Palette) -> tuple[Colour, fl
     head = project.head
     if head.stopped_work:
         return palette.stopped, record.red
-    if any(not work.pilots_own for work in head.running_work):
+    if record.stretch is not None and record.stretch.planned:
         return palette.running, record.stretch.p
-    if head.running_work:  # a job of Pilot's runs, starts or is held, waiting to run
+    if head.running_work:  # a run that has published no steps, or a job of Pilot's
         return palette.running, head.progress.fraction
     if _waiting(project):
         return palette.paused, head.progress.fraction

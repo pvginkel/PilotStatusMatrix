@@ -34,6 +34,12 @@ class Stretch:
     anchor: Anchor
     steps: dict[int, Steps]  # by work item seq; what tells the stretch from one met anew
 
+    @property
+    def planned(self) -> bool:
+        """Whether a work item of the stretch has published its steps: until one has, the bar shows the
+        plan's progress, not the stretch's."""
+        return any(steps.total for steps in self.steps.values())
+
 
 @dataclass(frozen=True)
 class Record:
@@ -52,7 +58,8 @@ def follow(record: Record | None, head: Head, *, following: bool) -> Record:
     work items' steps done out of their total.
 
     A red bar stands where the bar stood when the red began: the stretch's progress, or the plan's
-    where no stretch holds. It stays there while the red holds; the stretch counts on beneath it.
+    where no stretch holds or none of its work items has published its steps. It stays there while
+    the red holds; the stretch counts on beneath it.
     """
     works = {
         work.seq: Steps(work.steps_done, work.steps_total)
@@ -71,7 +78,7 @@ def follow(record: Record | None, head: Head, *, following: bool) -> Record:
         red = None
     elif record is not None and record.red is not None:
         red = record.red
-    elif stretch is not None:
+    elif stretch is not None and stretch.planned:
         red = stretch.p
     else:
         red = head.progress.fraction

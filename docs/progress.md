@@ -6,10 +6,11 @@ where its red bar stands, kept on the broker across a restart ([`broker.md`](bro
 
 ## The stretch
 
-A green bar shows the progress of the project's stretch. The stretch starts when a work item that
-is not one of Pilot's own jobs runs, starts or is held in a project where none did, and it ends
-when none does. A stopped or failed one holds it until it is resumed or closed, so that a resume
-carries the bar on from where it stood.
+A green bar shows the progress of the project's stretch once a work item of the stretch has
+published its steps; until then it shows the plan's progress ([`board.md`](board.md)). The stretch
+starts when a work item that is not one of Pilot's own jobs runs, starts or is held in a project
+where none did, and it ends when none does. A stopped or failed one holds it until it is resumed or
+closed, so that a resume carries the bar on from where it stood.
 
 The stretch counts the steps of its work items, each by its latest count, so that one that ends
 inside the stretch keeps its steps. A run that has published no steps counts 0 of 0.
@@ -40,8 +41,8 @@ The progress never passes the whole bar.
 ## The red bar
 
 A red bar stands where the bar stood when the red began: the stretch's progress at the read that
-shows the stop, or, where no stretch holds because only one of Pilot's own jobs stopped, the
-plan's progress, where its bar stood. It stays there while any work item of the project is
+shows the stop, or, where no stretch holds because only one of Pilot's own jobs stopped, or none of
+the stretch's work items has published its steps, the plan's progress, where its bar stood. It stays there while any work item of the project is
 stopped or failed, and the stretch counts on beneath it. A stretch the glue meets under way with
 one of its work items already stopped shows red at the stretch's own count.
 
