@@ -12,6 +12,8 @@ secrets:
   IOTSUPPORT_CLIENT_SECRET: iotsupport-agent-client-secret
 tools:
   - use: python
+  # kubectl, for the glue's pod and its log in prd.
+  - use: iac
 # The glue ships as an image; its Dockerfile is built here by hand before Jenkins builds it.
 imageBuilder: true
 preamble:
