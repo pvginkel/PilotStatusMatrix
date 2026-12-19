@@ -103,7 +103,10 @@ def wire_head(
     progress: tuple[int, int] = (0, 0),
     running: tuple[dict, ...] = (),
     stopped: tuple[dict, ...] = (),
+    creator: int | None = None,
 ) -> dict[str, Any]:
+    """A project's head; ``creator`` is the avatar slot of the person who created it, none for a service
+    user."""
     return {
         "id": str(project_id(number)),
         "address": f"project-{number}",
@@ -112,8 +115,11 @@ def wire_head(
         "member": False,
         "members": [
             {"handle": handle, "name": handle.title(), "initials": handle[:2].upper(), "avatar_slot": slot}
-            for slot, handle in enumerate(members)
+            for slot, handle in enumerate(members, start=1)
         ],
+        "creator": None
+        if creator is None
+        else {"handle": f"person-{creator}", "name": f"Person {creator}", "initials": "PE", "avatar_slot": creator},
         "progress": {"done": progress[0], "total": progress[1], "in_progress": []},
         "tasks": [],
         "notes": [],

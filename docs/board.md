@@ -1,7 +1,8 @@
 # The board
 
 Every display shows the same board: eight rows of eight pixels, a row to a project. A row's first
-five columns are the project's bar, its last three the project's dots. The glue renders it from
+five columns are the project's bar, the sixth and seventh its dots, and the eighth the colour of
+the person who created it. The glue renders it from
 what it read of Pilot (the project list, and each open project's head and open items) and from the
 records it keeps of the open projects ([`progress.md`](progress.md)).
 
@@ -40,7 +41,7 @@ dim in its colour, unless `FIRST_PIXEL` is 0.
 
 ## The dots
 
-The three dot columns show the three most recent of the project's open items that take a dot, the
+The two dot columns show the two most recent of the project's open items that take a dot, the
 newest in the sixth column; a column with no item left to show stays dark. An item takes a dot
 whoever it is for, a person or nobody, when it is not folded, has no work of Pilot's busy with it
 and is not awaiting its read; every person's dots look alike. It is then:
@@ -52,10 +53,17 @@ and is not awaiting its read; every person's dots look alike. It is then:
 An item of another kind takes none unless it is urgent: the opening, a work item, a wait, a notice,
 a debrief's notice.
 
+## The creator
+
+The eighth column shows the avatar colour of the person who created the project, whether or not
+they are still a member, by their avatar slot as the app colours it: slot 1 takes the first of
+the six creator colours ([below](#the-colours)), slot 7 the first again. It stays dark for a
+project a service user created, such as one the MCP tool started: the head names no creator then.
+
 ## The colours
 
-Each colour is a setting of the glue's ([README](../README.md#configuration)). Its default is
-tuned on the display. The green, the red, the orange and the blue are the app's own hues, each
+Each colour of the bar and the dots is a setting of the glue's
+([README](../README.md#configuration)). Its default is tuned on the display. The green, the red, the orange and the blue are the app's own hues, each
 raised until its strongest channel is full, since the display shows each channel as given; the two
 whites are the board's:
 
@@ -68,8 +76,21 @@ whites are the board's:
 | orange | `COLOUR_URGENT` | `#FF7316` | `#F97015` |
 | blue | `COLOUR_ASK` | `#68ACFF` | `#568ED2` |
 
+The creator colours are the app's avatar colours by slot, from its light theme the colour of an
+avatar's initials, each raised the same way and shown at full brightness. They are the glue's own
+copy of the app's palette, and no setting:
+
+| slot | colour | the app's |
+|---|---|---|
+| 1, 7, … | `#52A0FF` | `#2F5C93` |
+| 2, 8, … | `#FF4AA4` | `#8A2859` |
+| 3, 9, … | `#7BFFAC` | `#3A7851` |
+| 4, 10, … | `#FFAF56` | `#865C2D` |
+| 5, 11, … | `#9A60FF` | `#55358D` |
+| 6, 12, … | `#6EEBFF` | `#36737D` |
+
 A colour is its red, green and blue, then a brightness from 0 to 1 that scales them on the display,
-1 where the setting gives none. The display takes a brightness through its gamma, and scales it
+1 where a setting gives none. The display takes a brightness through its gamma, and scales it
 again by the light in the room (pvginkel/LedPanelController's `docs/design.md`), so a dim
 brightness shows far dimmer than its share, and dark in a dim room.
 

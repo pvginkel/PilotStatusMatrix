@@ -20,8 +20,11 @@ def head(
     stopped: tuple[Work, ...] = (),
     progress: tuple[int, int] = (0, 0),
     members: tuple[str, ...] = (OPERATOR,),
+    creator: int | None = None,
 ) -> Head:
-    return Head(members=members, progress=Progress(*progress), running_work=running, stopped_work=stopped)
+    return Head(
+        members=members, creator=creator, progress=Progress(*progress), running_work=running, stopped_work=stopped
+    )
 
 
 def item(

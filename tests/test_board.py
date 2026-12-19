@@ -21,6 +21,8 @@ FULL = {
     "B": PALETTE.ask,
 }
 DIMMED = {"g": PALETTE.running, "w": PALETTE.paused, "r": PALETTE.stopped}
+# The creators' colours by their slot, from 1.
+FULL |= {str(slot): colour for slot, colour in enumerate(PALETTE.creators, start=1)}
 
 
 def letter(pixel: Pixel) -> str:
@@ -325,17 +327,17 @@ def test_how_dim_the_first_pixel_shows_is_the_palettes() -> None:
     "kind", ["decision", "confirmation", "question", "action", "document", "review", "archive_question"]
 )
 def test_an_item_that_asks_something_gets_a_blue_dot(kind: str) -> None:
-    assert board((tab(1), project(items=(item(1, kind),))))[0][5:] == "B.."
+    assert board((tab(1), project(items=(item(1, kind),))))[0][5:7] == "B."
 
 
 @pytest.mark.parametrize("kind", ["notice", "debrief_notice", "opening", "work", "card_wait", "timed_wait"])
 def test_an_item_that_asks_nothing_gets_no_dot_unless_urgent(kind: str) -> None:
-    assert board((tab(1), project(items=(item(1, kind),))))[0][5:] == "..."
-    assert board((tab(1), project(items=(item(1, kind, urgent=True),))))[0][5:] == "O.."
+    assert board((tab(1), project(items=(item(1, kind),))))[0][5:7] == ".."
+    assert board((tab(1), project(items=(item(1, kind, urgent=True),))))[0][5:7] == "O."
 
 
 def test_an_urgent_item_is_orange_whatever_its_kind() -> None:
-    assert board((tab(1), project(items=(item(1, "decision", urgent=True),))))[0][5:] == "O.."
+    assert board((tab(1), project(items=(item(1, "decision", urgent=True),))))[0][5:7] == "O."
 
 
 @pytest.mark.parametrize(
@@ -356,10 +358,10 @@ def test_an_urgent_item_is_orange_whatever_its_kind() -> None:
     ],
 )
 def test_which_items_get_a_dot(each, dotted: bool) -> None:
-    assert (board((tab(1), project(items=(each,))))[0][5:] != "...") == dotted
+    assert (board((tab(1), project(items=(each,))))[0][5:7] != "..") == dotted
 
 
-def test_the_three_most_recent_show_the_newest_in_column_6() -> None:
+def test_the_two_most_recent_show_the_newest_in_column_6() -> None:
     items = (
         item(3, "question"),
         item(12, "notice"),
@@ -368,8 +370,30 @@ def test_the_three_most_recent_show_the_newest_in_column_6() -> None:
         item(5, "review"),
         item(10, "question", folded=True),
     )
-    assert board((tab(1), project(items=items)))[0][5:] == "OBB"
-    assert board((tab(1), project(items=items[:1] + items[2:3])))[0][5:] == "BO."
+    assert board((tab(1), project(items=items)))[0][5:7] == "OB"
+    assert board((tab(1), project(items=items[:1] + items[2:3])))[0][5:7] == "BO"
+    assert board((tab(1), project(items=items[:1])))[0][5:7] == "B."
+
+
+# The creator
+
+
+@pytest.mark.parametrize(("slot", "colour"), [(1, 0), (2, 1), (3, 2), (4, 3), (5, 4), (6, 5), (7, 0), (12, 5), (13, 0)])
+def test_the_last_pixel_is_the_creators_avatar_colour_by_their_slot(slot: int, colour: int) -> None:
+    assert draw((tab(1), project(head(creator=slot))))[0].pixels[7] == PALETTE.creators[colour].at(1.0)
+
+
+def test_a_project_a_service_user_created_leaves_its_last_pixel_dark() -> None:
+    assert draw((tab(1), project(head(creator=None))))[0].pixels[7] == DARK
+
+
+def test_the_creator_shows_beside_the_bar_and_the_two_dots_whatever_else_shows() -> None:
+    items = (item(3, "question"), item(7, "notice", urgent=True), item(9, "decision"))
+    assert board(
+        (tab(1), project(head(running=(run(1, 3, 5),), creator=2), items)),
+        (tab(2), project(head(members=("someone",), creator=1))),
+        (tab(3), project(head(stopped=(job(1),), creator=6))),
+    )[:3] == ["GGG..BO2", "r......6", "ddddd..1"]
 
 
 # The colours
@@ -384,11 +408,21 @@ def test_the_colours_start_from_the_boards() -> None:
         urgent=Colour(0xFF, 0x73, 0x16),
         ask=Colour(0x68, 0xAC, 0xFF),
         first_pixel=0.4,
+        creators=(
+            Colour(0x52, 0xA0, 0xFF),
+            Colour(0xFF, 0x4A, 0xA4),
+            Colour(0x7B, 0xFF, 0xAC),
+            Colour(0xFF, 0xAF, 0x56),
+            Colour(0x9A, 0x60, 0xFF),
+            Colour(0x6E, 0xEB, 0xFF),
+        ),
     )
 
 
 def test_the_colours_are_the_palettes() -> None:
-    palette = Palette(running=Colour(1, 2, 3, 0.5), ask=Colour(4, 5, 6))
-    screen, _ = draw((tab(1), project(head(running=(run(1, 1, 5),)), (item(1, "question"),))), palette=palette)
+    palette = Palette(running=Colour(1, 2, 3, 0.5), ask=Colour(4, 5, 6), creators=(Colour(7, 8, 9), Colour(10, 11, 12)))
+    read = project(head(running=(run(1, 1, 5),), creator=3), (item(1, "question"),))
+    screen, _ = draw((tab(1), read), palette=palette)
     assert screen.pixels[0] == Pixel(1, 2, 3, 128)
     assert screen.pixels[5] == Pixel(4, 5, 6, 255)
+    assert screen.pixels[7] == Pixel(7, 8, 9, 255)

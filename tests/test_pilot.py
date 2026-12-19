@@ -77,6 +77,7 @@ async def test_a_projects_head_and_open_items_read_as_the_boards_project() -> No
     fake.heads[project_id(1)] = wire_head(
         1,
         members=(OPERATOR, "ada"),
+        creator=3,
         progress=(3, 7),
         running=(wire_work(4, done=2, total=5), wire_work(6, state="held", pilots_own=True)),
         stopped=(wire_work(2, state="failed", done=1, total=3),),
@@ -89,7 +90,13 @@ async def test_a_projects_head_and_open_items_read_as_the_boards_project() -> No
     ]
     async with pilot(fake) as read:
         assert await read.project(project_id(1)) == project(
-            head(running=(run(4, 2, 5), job(6)), stopped=(run(2, 1, 3),), progress=(3, 7), members=(OPERATOR, "ada")),
+            head(
+                running=(run(4, 2, 5), job(6)),
+                stopped=(run(2, 1, 3),),
+                progress=(3, 7),
+                members=(OPERATOR, "ada"),
+                creator=3,
+            ),
             (
                 item(1, "opening"),
                 item(5, "question", urgent=True),
@@ -99,6 +106,14 @@ async def test_a_projects_head_and_open_items_read_as_the_boards_project() -> No
         )
     items = next(request for request in fake.requests if request.url.path == "/api/projects/items")
     assert parse_qs(items.url.query.decode()) == {"address": [str(project_id(1))], "open": ["true"]}
+
+
+async def test_a_project_a_service_user_created_reads_with_no_creator() -> None:
+    fake = FakePilot()
+    fake.heads[project_id(1)] = wire_head(1, creator=None)
+    fake.items[project_id(1)] = []
+    async with pilot(fake) as read:
+        assert (await read.project(project_id(1))).head.creator is None
 
 
 @pytest.mark.parametrize(
@@ -123,6 +138,8 @@ async def test_a_list_that_breaks_the_contract_fails_its_read(broken: dict) -> N
         ({"running_work": [{"seq": 4, "steps_done": 0, "steps_total": 0}]}, []),
         ({"members": [{"name": "Ada"}]}, []),
         ({"progress": {"done": 1}}, []),
+        ({"creator": {"handle": "ada", "name": "Ada", "initials": "AD"}}, []),
+        ({"creator": {"handle": "ada", "name": "Ada", "initials": "AD", "avatar_slot": 0}}, []),
         ({}, [{**wire_item(1), "urgent": "very"}]),
         ({}, [{**wire_item(1), "pilots_work": "answering"}]),
         ({}, [{**wire_item(1), "seq": None}]),

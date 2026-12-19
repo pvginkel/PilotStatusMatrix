@@ -8,7 +8,8 @@ over MQTT to the LED displays on the operator's desk.
 The glue follows Pilot's stream of events as a service user, reads what changed, renders the board,
 and publishes it, retained, to every display in its list. Its design as built, a subject to a doc:
 
-- [`docs/board.md`](docs/board.md): the board, its rows, its bars, its dots and the screen.
+- [`docs/board.md`](docs/board.md): the board, its rows, its bars, its dots, its creator pixel and the
+  screen.
 - [`docs/progress.md`](docs/progress.md): how long a green or a red bar is, and the records the
   glue keeps of each open project.
 - [`docs/pilot.md`](docs/pilot.md): reading Pilot, its token, its reads and its stream.

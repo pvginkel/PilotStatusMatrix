@@ -38,6 +38,7 @@ class Work:
 @dataclass(frozen=True)
 class Head:
     members: tuple[str, ...]  # the members' handles
+    creator: int | None  # the avatar slot of the person who created the project, none for a service user
     progress: Progress
     running_work: tuple[Work, ...]  # whose session runs, starts or is held
     stopped_work: tuple[Work, ...]  # stopped or failed, waiting on a person

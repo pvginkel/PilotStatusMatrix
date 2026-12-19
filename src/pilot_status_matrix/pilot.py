@@ -15,7 +15,7 @@ from typing import Any, Self
 from uuid import UUID, uuid4
 
 import httpx
-from pydantic import BaseModel, PositiveFloat
+from pydantic import BaseModel, PositiveFloat, PositiveInt
 
 from pilot_status_matrix.project import Head, Item, Progress, Project, Tab, Work
 from pilot_status_matrix.sse import Frame, frames
@@ -278,8 +278,13 @@ class _Member(BaseModel):
     handle: str
 
 
+class _Creator(BaseModel):
+    avatar_slot: PositiveInt  # from 1
+
+
 class _Head(BaseModel):
     members: list[_Member]
+    creator: _Creator | None  # none where a service user created the project
     progress: Progress
     running_work: tuple[Work, ...]
     stopped_work: tuple[Work, ...]
@@ -287,6 +292,7 @@ class _Head(BaseModel):
     def read(self) -> Head:
         return Head(
             members=tuple(member.handle for member in self.members),
+            creator=None if self.creator is None else self.creator.avatar_slot,
             progress=self.progress,
             running_work=self.running_work,
             stopped_work=self.stopped_work,

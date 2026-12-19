@@ -17,7 +17,7 @@ opens, and the reads after it use that token.
 | read | calls |
 |---|---|
 | the project list | `GET /api/projects`: each project's id, its state, and its status |
-| a project | `GET /api/projects/<id>`, its head: its members' handles, the plan's progress, its running and its stopped work, each work item's steps; then `GET /api/projects/items?address=<id>&open=true`, its open items |
+| a project | `GET /api/projects/<id>`, its head: its members' handles, its creator's avatar slot, the plan's progress, its running and its stopped work, each work item's steps; then `GET /api/projects/items?address=<id>&open=true`, its open items |
 
 When the stream opens, the glue reads the list and every open project. On a project's event it
 reads the list again, since the event may open, pause or close its project, and then that project

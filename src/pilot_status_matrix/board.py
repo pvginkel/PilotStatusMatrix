@@ -1,5 +1,5 @@
-"""The board every display shows: a row to a project, its bar in the first five columns and its
-dots in the last three, rendered as the display's screen."""
+"""The board every display shows: a row to a project, its bar in the first five columns, its dots in
+the next two and its creator's colour in the last, rendered as the display's screen."""
 
 import json
 from collections.abc import Mapping, Sequence
@@ -13,7 +13,7 @@ from pilot_status_matrix.project import Item, Project, Tab
 WIDTH = 8
 HEIGHT = 8
 BAR = 5
-DOTS = 3
+DOTS = 2
 
 PAUSED = frozenset({"paused", "pausing"})
 ASKS = frozenset({"decision", "confirmation", "question", "action", "document", "review", "archive_question"})
@@ -51,6 +51,16 @@ class Palette:
     urgent: Colour = Colour(0xFF, 0x73, 0x16)
     ask: Colour = Colour(0x68, 0xAC, 0xFF)
     first_pixel: float = 0.4  # the least a bar's first pixel shows, a share of its colour's brightness
+    # The app's avatar colours by slot, from slot 1: its light theme's initials, each raised until its
+    # strongest channel is full. A slot past the last takes the colours from the first again.
+    creators: tuple[Colour, ...] = (
+        Colour(0x52, 0xA0, 0xFF),
+        Colour(0xFF, 0x4A, 0xA4),
+        Colour(0x7B, 0xFF, 0xAC),
+        Colour(0xFF, 0xAF, 0x56),
+        Colour(0x9A, 0x60, 0xFF),
+        Colour(0x6E, 0xEB, 0xFF),
+    )
 
 
 @dataclass(frozen=True)
@@ -96,7 +106,8 @@ def render(
 
 def _row(project: Project, record: Record, palette: Palette) -> tuple[Pixel, ...]:
     colour, length = _bar(project, record, palette)
-    return _bar_pixels(colour, length, palette.first_pixel) + _dots(project.items, palette)
+    bar = _bar_pixels(colour, length, palette.first_pixel)
+    return (*bar, *_dots(project.items, palette), _creator(project.head.creator, palette))
 
 
 def _bar(project: Project, record: Record, palette: Palette) -> tuple[Colour, float]:
@@ -132,7 +143,7 @@ def _bar_pixels(colour: Colour, length: float, first_pixel: float) -> tuple[Pixe
 
 
 def _dots(items: Sequence[Item], palette: Palette) -> tuple[Pixel, ...]:
-    """The three most recent items that take a dot, the newest first."""
+    """The two most recent items that take a dot, the newest first."""
     colours = [colour for item in sorted(items, key=lambda item: -item.seq) if (colour := _dot(item, palette))]
     dots = tuple(colour.at(1.0) for colour in colours[:DOTS])
     return dots + (DARK,) * (DOTS - len(dots))
@@ -147,3 +158,11 @@ def _dot(item: Item, palette: Palette) -> Colour | None:
     if item.kind in ASKS:
         return palette.ask
     return None
+
+
+def _creator(slot: int | None, palette: Palette) -> Pixel:
+    """The creator's avatar colour by their slot, as the app takes it; dark where a service user created
+    the project."""
+    if slot is None:
+        return DARK
+    return palette.creators[(slot - 1) % len(palette.creators)].at(1.0)
