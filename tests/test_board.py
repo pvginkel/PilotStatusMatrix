@@ -168,7 +168,8 @@ def test_a_project_that_is_no_longer_open_is_no_longer_kept() -> None:
         (project(head(running=(run(1, 3, 5),), stopped=(run(2, 1, 5),))), "red"),
         (project(head(running=(job(1),), stopped=(job(2),))), "red"),
         (project(head(running=(run(1, 3, 5), job(2))), (item(4, "card_wait"),)), "green"),
-        (project(head(running=(job(1),), progress=(1, 5))), "white"),
+        (project(head(running=(job(1),), progress=(1, 5))), "green"),
+        (project(head(running=(job(1),), progress=(1, 5)), (item(4, "timed_wait"), item(1, "work"))), "green"),
         (project(head(progress=(1, 5)), (item(4, "card_wait"),)), "white"),
         (project(head(progress=(1, 5)), (item(4, "timed_wait"),)), "white"),
         (project(head(progress=(1, 5)), (item(4, "work"),)), "white"),
@@ -179,7 +180,8 @@ def test_a_project_that_is_no_longer_open_is_no_longer_kept() -> None:
         "a run stopped",
         "a job of Pilot's stopped",
         "a run runs",
-        "a job of Pilot's runs",
+        "a job of Pilot's runs, starts or is held",
+        "a job of Pilot's goes while the project waits",
         "a wait on a card",
         "a wait on a time",
         "a run halted at the usage limit",
@@ -197,6 +199,22 @@ def test_the_first_state_that_holds_wins(read: Project, expected: str) -> None:
     pixel = draw((tab(1), read))[0].pixels[0]
     assert pixel[:3] == (colours[expected].red, colours[expected].green, colours[expected].blue)
     assert (pixel == PALETTE.nothing_scheduled.at(1.0)) == (expected == "nothing scheduled")
+
+
+def test_a_job_of_pilots_shows_the_plans_steps_in_green() -> None:
+    assert bar(project(head(running=(job(1),), progress=(4, 10)))) == "GG..."
+    assert bar(project(head(running=(job(1),), progress=(4, 20)))) == "G...."
+
+
+def test_a_run_going_beside_a_job_of_pilots_shows_its_stretch() -> None:
+    assert bar(project(head(running=(run(1, 4, 5), job(2)), progress=(1, 10)))) == "GGGG."
+
+
+def test_a_stretch_hands_the_green_bar_to_the_plan_once_only_a_job_of_pilots_goes() -> None:
+    screen, kept = draw((tab(1), project(head(running=(run(1, 8, 10),), progress=(1, 5)))))
+    assert rows(screen)[0][:5] == "GGGG."
+    deciding, _ = draw((tab(1), project(head(running=(job(2),), progress=(2, 5)))), kept=kept, following=True)
+    assert rows(deciding)[0][:5] == "GG..."
 
 
 def test_white_shows_the_plans_steps_as_they_stand() -> None:
@@ -241,9 +259,16 @@ def test_a_full_green_bar_still_runs_and_done_differs_in_colour() -> None:
         (project(head(running=(run(1),))), PALETTE.running),
         (project(head(running=(run(1, 0, 10),))), PALETTE.running),
         (project(head(stopped=(run(1, 0, 10),))), PALETTE.stopped),
-        (project(head(running=(job(1),))), PALETTE.paused),
+        (project(head(running=(job(1),))), PALETTE.running),
+        (project(items=(item(1, "card_wait"),)), PALETTE.paused),
     ],
-    ids=["a run with no steps yet", "a run with none done", "a red at nothing", "a white at nothing"],
+    ids=[
+        "a run with no steps yet",
+        "a run with none done",
+        "a red at nothing",
+        "a job of Pilot's at nothing",
+        "a white at nothing",
+    ],
 )
 def test_a_bar_at_nothing_shows_its_first_pixel_dim_in_its_colour(read: Project, colour: Colour) -> None:
     assert draw((tab(1), read))[0].pixels[:5] == (colour.at(0.2), DARK, DARK, DARK, DARK)

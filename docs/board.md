@@ -16,14 +16,19 @@ first eight of them show, and no more: nothing scrolls. The rows below the last 
 
 ## The bar
 
-The bar's colour is the first of these that holds:
+The bar is green whenever anything goes in the project, and white only while the project strictly
+waits. Its colour is the first of these that holds:
 
 | colour | when | length |
 |---|---|---|
 | red | a work item of the project is stopped or failed, one of Pilot's own jobs included | where the bar stood when the red began ([`progress.md`](progress.md)) |
-| green | a work item that is not one of Pilot's own jobs runs, starts or is held | the progress of its stretch ([`progress.md`](progress.md)) |
-| white | something is scheduled: one of Pilot's own jobs runs, starts or is held; a wait on a card or a time is open; or a run halted at the usage limit waits for its nudge (an open work item that the head lists neither as running nor as stopped) | the plan's steps done out of its total, nothing where the plan has none |
-| dim white | nothing else holds | all five pixels |
+| green | a work item that is not one of Pilot's own jobs runs, starts or is held at the gate, for a slot included | the progress of its stretch ([`progress.md`](progress.md)) |
+| green | one of Pilot's own jobs, such as a pre-ruling pass or a "Deciding what is next", runs, starts or is held, waiting to run | the plan's steps done out of its total, nothing where the plan has none |
+| white | the project waits: a wait on a card or a time is open, or a run halted at the usage limit waits for its nudge (an open work item that the head lists neither as running nor as stopped) | the plan's steps done out of its total, nothing where the plan has none |
+| dim white | nothing else holds: the project waits on a person alone | all five pixels |
+
+Between a run's end and the pass Pilot places once it has read the run's documents, seconds as a
+rule, no job of Pilot's is on the head yet, and the bar shows what else holds.
 
 Each pixel is a fifth of the bar. A pixel the bar covers whole shows at its colour's brightness,
 and the leading pixel at the share of its fifth that the bar covers, so that a run of 30 steps

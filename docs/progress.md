@@ -41,7 +41,7 @@ The progress never passes the whole bar.
 
 A red bar stands where the bar stood when the red began: the stretch's progress at the read that
 shows the stop, or, where no stretch holds because only one of Pilot's own jobs stopped, the
-plan's progress, where its white bar stood. It stays there while any work item of the project is
+plan's progress, where its bar stood. It stays there while any work item of the project is
 stopped or failed, and the stretch counts on beneath it. A stretch the glue meets under way with
 one of its work items already stopped shows red at the stretch's own count.
 

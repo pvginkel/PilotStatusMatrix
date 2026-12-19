@@ -45,7 +45,7 @@ class Colour:
 @dataclass(frozen=True)
 class Palette:
     running: Colour = Colour(0x1F, 0xBD, 0x59)
-    paused: Colour = Colour(0xFF, 0xFF, 0xFF)  # also anything else scheduled
+    paused: Colour = Colour(0xFF, 0xFF, 0xFF)  # also a project that waits
     stopped: Colour = Colour(0xEF, 0x43, 0x43)
     nothing_scheduled: Colour = Colour(0xFF, 0xFF, 0xFF, 0.2)
     urgent: Colour = Colour(0xF9, 0x70, 0x15)
@@ -103,19 +103,19 @@ def _bar(project: Project, record: Record, palette: Palette) -> tuple[Colour, fl
         return palette.stopped, record.red
     if any(not work.pilots_own for work in head.running_work):
         return palette.running, record.stretch.p
-    if _scheduled(project):
+    if head.running_work:  # a job of Pilot's runs, starts or is held, waiting to run
+        return palette.running, head.progress.fraction
+    if _waiting(project):
         return palette.paused, head.progress.fraction
     return palette.nothing_scheduled, 1.0
 
 
-def _scheduled(project: Project) -> bool:
-    """Whether a job of Pilot's runs or waits to, a wait is open, or a run halted at the usage limit
-    waits for its nudge: an open work item in neither of the head's lists."""
+def _waiting(project: Project) -> bool:
+    """Whether the project waits, with nothing going: a wait is open, or a run halted at the usage
+    limit waits for its nudge, an open work item in neither of the head's lists."""
     head = project.head
     listed = {work.seq for work in (*head.running_work, *head.stopped_work)}
-    return bool(head.running_work) or any(
-        item.kind in WAITS or (item.kind == "work" and item.seq not in listed) for item in project.items
-    )
+    return any(item.kind in WAITS or (item.kind == "work" and item.seq not in listed) for item in project.items)
 
 
 def _bar_pixels(colour: Colour, length: float, first_pixel: float) -> tuple[Pixel, ...]:
