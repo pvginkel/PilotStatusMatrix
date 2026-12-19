@@ -42,8 +42,8 @@ dim in its colour, unless `FIRST_PIXEL` is 0.
 
 The three dot columns show the three most recent of the project's open items that take a dot, the
 newest in the sixth column; a column with no item left to show stays dark. An item takes a dot
-when it is for nobody or for the operator, is not folded, has no work of Pilot's busy with it and
-is not awaiting its read, and then:
+whoever it is for, a person or nobody, when it is not folded, has no work of Pilot's busy with it
+and is not awaiting its read; every person's dots look alike. It is then:
 
 - **orange**, when it is urgent, whatever its kind;
 - **blue**, when it asks something: a decision, a confirmation, a question, an action, a document,

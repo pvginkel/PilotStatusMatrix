@@ -92,7 +92,7 @@ async def test_a_projects_head_and_open_items_read_as_the_boards_project() -> No
             head(running=(run(4, 2, 5), job(6)), stopped=(run(2, 1, 3),), progress=(3, 7), members=(OPERATOR, "ada")),
             (
                 item(1, "opening"),
-                item(5, "question", for_handle=OPERATOR, urgent=True),
+                item(5, "question", urgent=True),
                 item(7, "document", folded=True, awaiting_read=True),
                 item(8, "decision", pilots_work=True),
             ),

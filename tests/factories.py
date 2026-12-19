@@ -28,7 +28,6 @@ def item(
     seq: int,
     kind: str = "question",
     *,
-    for_handle: str | None = None,
     urgent: bool = False,
     folded: bool = False,
     awaiting_read: bool = False,
@@ -37,7 +36,6 @@ def item(
     return Item(
         seq=seq,
         kind=kind,
-        for_handle=for_handle,
         urgent=urgent,
         folded=folded,
         awaiting_read=awaiting_read,

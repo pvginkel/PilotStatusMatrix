@@ -49,7 +49,6 @@ class Item:
 
     seq: int
     kind: str
-    for_handle: str | None
     urgent: bool
     folded: bool
     awaiting_read: bool

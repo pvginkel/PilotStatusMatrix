@@ -89,14 +89,14 @@ def render(
         (tab for tab in open_tabs if tab.status not in PAUSED),
         key=lambda tab: handle not in projects[tab.id].head.members,
     )
-    rows = [_row(projects[tab.id], records[tab.id], handle, palette) for tab in shown[:HEIGHT]]
+    rows = [_row(projects[tab.id], records[tab.id], palette) for tab in shown[:HEIGHT]]
     rows += [(DARK,) * WIDTH] * (HEIGHT - len(rows))
     return Screen(tuple(pixel for row in rows for pixel in row)), records
 
 
-def _row(project: Project, record: Record, handle: str, palette: Palette) -> tuple[Pixel, ...]:
+def _row(project: Project, record: Record, palette: Palette) -> tuple[Pixel, ...]:
     colour, length = _bar(project, record, palette)
-    return _bar_pixels(colour, length, palette.first_pixel) + _dots(project.items, handle, palette)
+    return _bar_pixels(colour, length, palette.first_pixel) + _dots(project.items, palette)
 
 
 def _bar(project: Project, record: Record, palette: Palette) -> tuple[Colour, float]:
@@ -131,15 +131,16 @@ def _bar_pixels(colour: Colour, length: float, first_pixel: float) -> tuple[Pixe
     return tuple(colour.at(level) for level in levels)
 
 
-def _dots(items: Sequence[Item], handle: str, palette: Palette) -> tuple[Pixel, ...]:
+def _dots(items: Sequence[Item], palette: Palette) -> tuple[Pixel, ...]:
     """The three most recent items that take a dot, the newest first."""
-    colours = [colour for item in sorted(items, key=lambda item: -item.seq) if (colour := _dot(item, handle, palette))]
+    colours = [colour for item in sorted(items, key=lambda item: -item.seq) if (colour := _dot(item, palette))]
     dots = tuple(colour.at(1.0) for colour in colours[:DOTS])
     return dots + (DARK,) * (DOTS - len(dots))
 
 
-def _dot(item: Item, handle: str, palette: Palette) -> Colour | None:
-    if item.for_handle not in (None, handle) or item.folded or item.pilots_work or item.awaiting_read:
+def _dot(item: Item, palette: Palette) -> Colour | None:
+    """An item's dot, whoever it is for: every person's look alike."""
+    if item.folded or item.pilots_work or item.awaiting_read:
         return None
     if item.urgent:
         return palette.urgent

@@ -65,7 +65,7 @@ DARK_ROW = "........"
 
 
 def test_the_pages_board() -> None:
-    chat = project(head(running=(run(4, 13, 20),)), (item(9, "decision", for_handle=OPERATOR),))
+    chat = project(head(running=(run(4, 13, 20),)), (item(9, "decision"),))
     v1_1 = project(head(progress=(2, 5)))
     dash = project(items=(item(3, "question"), item(7, "notice", urgent=True)))
     cards = project(head(stopped=(run(2, 2, 5),)))
@@ -341,23 +341,17 @@ def test_an_urgent_item_is_orange_whatever_its_kind() -> None:
 @pytest.mark.parametrize(
     ("each", "dotted"),
     [
-        (item(1, for_handle=None), True),
-        (item(1, for_handle=OPERATOR), True),
-        (item(1, for_handle="someone"), False),
+        (item(1), True),
         (item(1, folded=True), False),
         (item(1, pilots_work=True), False),
         (item(1, "document", awaiting_read=True), False),
-        (item(1, urgent=True, for_handle="someone"), False),
         (item(1, urgent=True, folded=True), False),
     ],
     ids=[
-        "for nobody",
-        "for the operator",
-        "for another",
+        "open",
         "folded",
         "pilots work on it",
         "awaiting its read",
-        "urgent for another",
         "urgent and folded",
     ],
 )
@@ -372,7 +366,7 @@ def test_the_three_most_recent_show_the_newest_in_column_6() -> None:
         item(1, "decision", urgent=True),
         item(8, "action", urgent=True),
         item(5, "review"),
-        item(10, "question", for_handle="someone"),
+        item(10, "question", folded=True),
     )
     assert board((tab(1), project(items=items)))[0][5:] == "OBB"
     assert board((tab(1), project(items=items[:1] + items[2:3])))[0][5:] == "BO."

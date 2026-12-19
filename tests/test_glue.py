@@ -127,7 +127,15 @@ async def test_the_start_reads_everything_and_publishes_the_board_to_every_displ
 ) -> None:
     caplog.set_level(logging.INFO, logger="pilot_status_matrix.glue")
     fake, mqtt = FakePilot(), FakeMqtt()
-    open_project(fake, 1, items=(wire_item(5, "decision", for_handle=OPERATOR), wire_item(6, for_handle="someone")))
+    open_project(
+        fake,
+        1,
+        items=(
+            wire_item(4, for_handle=None),
+            wire_item(5, "decision", for_handle=OPERATOR),
+            wire_item(6, for_handle="someone"),
+        ),
+    )
     fake.tabs.append(wire_tab(2, "draft", None))
     fake.tabs.append(wire_tab(3, "finished", None))
     open_project(fake, 4, status="paused")
@@ -136,9 +144,10 @@ async def test_the_start_reads_everything_and_publishes_the_board_to_every_displ
     await run_glue(fake, mqtt)
 
     assert fake.asked() == OPENS + reads(1, 4) + OPENS
-    assert boards(mqtt) == [[[NOTHING_SCHEDULED] * 5 + [ASK, DARK, DARK]] + [DARK_ROW] * 7]
+    # Every person's asks take a dot: one for another, one for the operator and one for nobody.
+    assert boards(mqtt) == [[[NOTHING_SCHEDULED] * 5 + [ASK, ASK, ASK]] + [DARK_ROW] * 7]
     published = [record.getMessage() for record in caplog.records if record.name == "pilot_status_matrix.glue"]
-    first = NOTHING_SCHEDULED * 5 + ASK + DARK * 2
+    first = NOTHING_SCHEDULED * 5 + ASK * 3
     assert f"Published the board to 2 displays: {first} {' '.join([DARK * 8] * 7)}" in published
 
 

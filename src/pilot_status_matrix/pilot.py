@@ -296,7 +296,6 @@ class _Head(BaseModel):
 class _Item(BaseModel):
     seq: int
     kind: str
-    for_handle: str | None
     urgent: bool
     folded: bool
     awaiting_read: bool
@@ -306,7 +305,6 @@ class _Item(BaseModel):
         return Item(
             seq=self.seq,
             kind=self.kind,
-            for_handle=self.for_handle,
             urgent=self.urgent,
             folded=self.folded,
             awaiting_read=self.awaiting_read,
