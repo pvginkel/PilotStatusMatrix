@@ -2,7 +2,7 @@ import json
 from uuid import UUID
 
 import pytest
-from factories import OPERATOR, head, item, job, project, project_id, run, tab
+from factories import OPERATOR, head, item, job, member, project, project_id, run, tab
 
 from pilot_status_matrix.board import DARK, Colour, Palette, Pixel, Screen, render
 from pilot_status_matrix.progress import Record
@@ -21,8 +21,8 @@ FULL = {
     "B": PALETTE.ask,
 }
 DIMMED = {"g": PALETTE.running, "w": PALETTE.paused, "r": PALETTE.stopped}
-# The creators' colours by their slot, from 1.
-FULL |= {str(slot): colour for slot, colour in enumerate(PALETTE.creators, start=1)}
+# The avatar colours by their slot, from 1.
+FULL |= {str(slot): colour for slot, colour in enumerate(PALETTE.avatars, start=1)}
 
 
 def letter(pixel: Pixel) -> str:
@@ -108,14 +108,15 @@ def test_a_paused_or_pausing_project_is_left_out(status: str) -> None:
 
 
 def test_the_operators_projects_come_first_then_the_rest_each_in_the_lists_order() -> None:
-    others = head(members=("someone",))
+    others = head(members=(member("someone"),))
     theirs = head(members=())
+    operators = head(members=(member(OPERATOR),))
     assert board(
         (tab(1), project(others, (item(1, "question"),))),
-        (tab(2), project(head(members=("someone", OPERATOR)), (item(1, "question", urgent=True),))),
+        (tab(2), project(head(members=(member("someone", 2), member(OPERATOR))), (item(1, "question", urgent=True),))),
         (tab(3), project(theirs)),
-        (tab(4), project(head(), (item(1, "question"), item(2, "question")))),
-    )[:4] == ["dddddO..", "dddddBB.", "dddddB..", "ddddd..."]
+        (tab(4), project(operators, (item(1, "question"), item(2, "question")))),
+    )[:4] == ["dddddO.2", "dddddBB1", "dddddB.1", "ddddd..."]
 
 
 def test_the_first_eight_show_and_nothing_scrolls() -> None:
@@ -375,24 +376,32 @@ def test_the_two_most_recent_show_the_newest_in_column_6() -> None:
     assert board((tab(1), project(items=items[:1])))[0][5:7] == "B."
 
 
-# The creator
+# The first member
 
 
 @pytest.mark.parametrize(("slot", "colour"), [(1, 0), (2, 1), (3, 2), (4, 3), (5, 4), (6, 5), (7, 0), (12, 5), (13, 0)])
-def test_the_last_pixel_is_the_creators_avatar_colour_by_their_slot(slot: int, colour: int) -> None:
-    assert draw((tab(1), project(head(creator=slot))))[0].pixels[7] == PALETTE.creators[colour].at(1.0)
+def test_the_last_pixel_is_the_first_members_avatar_colour_by_their_slot(slot: int, colour: int) -> None:
+    read = project(head(members=(member("someone", slot), member(OPERATOR, 2))))
+    assert draw((tab(1), read))[0].pixels[7] == PALETTE.avatars[colour].at(1.0)
 
 
-def test_a_project_a_service_user_created_leaves_its_last_pixel_dark() -> None:
-    assert draw((tab(1), project(head(creator=None))))[0].pixels[7] == DARK
+def test_the_last_pixel_is_the_member_who_joined_first_the_operator_or_another() -> None:
+    assert board(
+        (tab(1), project(head(members=(member(OPERATOR, 1), member("someone", 2))))),
+        (tab(2), project(head(members=(member("someone", 2), member(OPERATOR, 1))))),
+    )[:2] == ["ddddd..1", "ddddd..2"]
 
 
-def test_the_creator_shows_beside_the_bar_and_the_two_dots_whatever_else_shows() -> None:
+def test_a_project_with_no_member_leaves_its_last_pixel_dark() -> None:
+    assert draw((tab(1), project(head(members=()))))[0].pixels[7] == DARK
+
+
+def test_the_first_member_shows_beside_the_bar_and_the_two_dots_whatever_else_shows() -> None:
     items = (item(3, "question"), item(7, "notice", urgent=True), item(9, "decision"))
     assert board(
-        (tab(1), project(head(running=(run(1, 3, 5),), creator=2), items)),
-        (tab(2), project(head(members=("someone",), creator=1))),
-        (tab(3), project(head(stopped=(job(1),), creator=6))),
+        (tab(1), project(head(running=(run(1, 3, 5),), members=(member(OPERATOR, 2),)), items)),
+        (tab(2), project(head(members=(member("someone", 1),)))),
+        (tab(3), project(head(stopped=(job(1),), members=(member(OPERATOR, 6),)))),
     )[:3] == ["GGG..BO2", "r......6", "ddddd..1"]
 
 
@@ -408,7 +417,7 @@ def test_the_colours_start_from_the_boards() -> None:
         urgent=Colour(0xFF, 0x73, 0x16),
         ask=Colour(0x68, 0xAC, 0xFF),
         first_pixel=0.4,
-        creators=(
+        avatars=(
             Colour(0x52, 0xA0, 0xFF),
             Colour(0xFF, 0x4A, 0xA4),
             Colour(0x7B, 0xFF, 0xAC),
@@ -420,8 +429,8 @@ def test_the_colours_start_from_the_boards() -> None:
 
 
 def test_the_colours_are_the_palettes() -> None:
-    palette = Palette(running=Colour(1, 2, 3, 0.5), ask=Colour(4, 5, 6), creators=(Colour(7, 8, 9), Colour(10, 11, 12)))
-    read = project(head(running=(run(1, 1, 5),), creator=3), (item(1, "question"),))
+    palette = Palette(running=Colour(1, 2, 3, 0.5), ask=Colour(4, 5, 6), avatars=(Colour(7, 8, 9), Colour(10, 11, 12)))
+    read = project(head(running=(run(1, 1, 5),), members=(member(OPERATOR, 3),)), (item(1, "question"),))
     screen, _ = draw((tab(1), read), palette=palette)
     assert screen.pixels[0] == Pixel(1, 2, 3, 128)
     assert screen.pixels[5] == Pixel(4, 5, 6, 255)

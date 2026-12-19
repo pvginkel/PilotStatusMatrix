@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from pilot_status_matrix.project import Head, Item, Progress, Project, Tab, Work
+from pilot_status_matrix.project import Head, Item, Member, Progress, Project, Tab, Work
 
 OPERATOR = "pvginkel"
 
@@ -15,16 +15,18 @@ def job(seq: int) -> Work:
     return Work(seq=seq, pilots_own=True, steps_done=0, steps_total=0)
 
 
+def member(handle: str, slot: int = 1) -> Member:
+    return Member(handle=handle, avatar_slot=slot)
+
+
 def head(
     running: tuple[Work, ...] = (),
     stopped: tuple[Work, ...] = (),
     progress: tuple[int, int] = (0, 0),
-    members: tuple[str, ...] = (OPERATOR,),
-    creator: int | None = None,
+    members: tuple[Member, ...] = (),
 ) -> Head:
-    return Head(
-        members=members, creator=creator, progress=Progress(*progress), running_work=running, stopped_work=stopped
-    )
+    """A head; with no members, a row's last pixel is dark."""
+    return Head(members=members, progress=Progress(*progress), running_work=running, stopped_work=stopped)
 
 
 def item(

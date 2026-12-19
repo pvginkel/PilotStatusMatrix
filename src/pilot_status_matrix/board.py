@@ -1,5 +1,5 @@
 """The board every display shows: a row to a project, its bar in the first five columns, its dots in
-the next two and its creator's colour in the last, rendered as the display's screen."""
+the next two and the colour of its first member in the last, rendered as the display's screen."""
 
 import json
 from collections.abc import Mapping, Sequence
@@ -8,7 +8,7 @@ from typing import NamedTuple
 from uuid import UUID
 
 from pilot_status_matrix.progress import Record, follow, progress
-from pilot_status_matrix.project import Item, Project, Tab
+from pilot_status_matrix.project import Item, Member, Project, Tab
 
 WIDTH = 8
 HEIGHT = 8
@@ -53,7 +53,7 @@ class Palette:
     first_pixel: float = 0.4  # the least a bar's first pixel shows, a share of its colour's brightness
     # The app's avatar colours by slot, from slot 1: its light theme's initials, each raised until its
     # strongest channel is full. A slot past the last takes the colours from the first again.
-    creators: tuple[Colour, ...] = (
+    avatars: tuple[Colour, ...] = (
         Colour(0x52, 0xA0, 0xFF),
         Colour(0xFF, 0x4A, 0xA4),
         Colour(0x7B, 0xFF, 0xAC),
@@ -97,7 +97,7 @@ def render(
     records = {tab.id: follow(kept.get(tab.id), projects[tab.id].head) for tab in open_tabs}
     shown = sorted(
         (tab for tab in open_tabs if tab.status not in PAUSED),
-        key=lambda tab: handle not in projects[tab.id].head.members,
+        key=lambda tab: all(member.handle != handle for member in projects[tab.id].head.members),
     )
     rows = [_row(projects[tab.id], records[tab.id], palette) for tab in shown[:HEIGHT]]
     rows += [(DARK,) * WIDTH] * (HEIGHT - len(rows))
@@ -107,7 +107,7 @@ def render(
 def _row(project: Project, record: Record, palette: Palette) -> tuple[Pixel, ...]:
     colour, length = _bar(project, record, palette)
     bar = _bar_pixels(colour, length, palette.first_pixel)
-    return (*bar, *_dots(project.items, palette), _creator(project.head.creator, palette))
+    return (*bar, *_dots(project.items, palette), _first_member(project.head.members, palette))
 
 
 def _bar(project: Project, record: Record, palette: Palette) -> tuple[Colour, float]:
@@ -160,9 +160,9 @@ def _dot(item: Item, palette: Palette) -> Colour | None:
     return None
 
 
-def _creator(slot: int | None, palette: Palette) -> Pixel:
-    """The creator's avatar colour by their slot, as the app takes it; dark where a service user created
-    the project."""
-    if slot is None:
+def _first_member(members: Sequence[Member], palette: Palette) -> Pixel:
+    """The avatar colour of the member who joined first, by their slot as the app takes it; dark where the
+    project has no member."""
+    if not members:
         return DARK
-    return palette.creators[(slot - 1) % len(palette.creators)].at(1.0)
+    return palette.avatars[(members[0].avatar_slot - 1) % len(palette.avatars)].at(1.0)

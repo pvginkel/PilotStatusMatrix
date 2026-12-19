@@ -2,9 +2,9 @@
 
 Every display shows the same board: eight rows of eight pixels, a row to a project. A row's first
 five columns are the project's bar, the sixth and seventh its dots, and the eighth the colour of
-the person who created it. The glue renders it from
-what it read of Pilot (the project list, and each open project's head and open items) and from the
-records it keeps of the open projects ([`progress.md`](progress.md)).
+its first member. The glue renders it from what it read of Pilot (the project list, and each open
+project's head and open items) and from the records it keeps of the open projects
+([`progress.md`](progress.md)).
 
 ## The rows
 
@@ -53,12 +53,13 @@ and is not awaiting its read; every person's dots look alike. It is then:
 An item of another kind takes none unless it is urgent: the opening, a work item, a wait, a notice,
 a debrief's notice.
 
-## The creator
+## The first member
 
-The eighth column shows the avatar colour of the person who created the project, whether or not
-they are still a member, by their avatar slot as the app colours it: slot 1 takes the first of
-the six creator colours ([below](#the-colours)), slot 7 the first again. It stays dark for a
-project a service user created, such as one the MCP tool started: the head names no creator then.
+The eighth column shows the avatar colour of the project's first member: of its members now, the
+one who joined first, as the head lists them. The operator chooses the colour a project shows by
+who joins it first. The colour follows the member's avatar slot as the app colours it: slot 1 takes
+the first of the six avatar colours ([below](#the-colours)), and slot 7 the first again. A project
+with no member leaves the column dark.
 
 ## The colours
 
@@ -76,9 +77,9 @@ whites are the board's:
 | orange | `COLOUR_URGENT` | `#FF7316` | `#F97015` |
 | blue | `COLOUR_ASK` | `#68ACFF` | `#568ED2` |
 
-The creator colours are the app's avatar colours by slot, from its light theme the colour of an
-avatar's initials, each raised the same way and shown at full brightness. They are the glue's own
-copy of the app's palette, and no setting:
+The avatar colours are the app's by slot, from its light theme the colour of an avatar's initials,
+each raised the same way and shown at full brightness. They are the glue's own copy of the app's
+palette, and no setting:
 
 | slot | colour | the app's |
 |---|---|---|

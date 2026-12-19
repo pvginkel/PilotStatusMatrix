@@ -36,9 +36,14 @@ class Work:
 
 
 @dataclass(frozen=True)
+class Member:
+    handle: str
+    avatar_slot: int  # from 1
+
+
+@dataclass(frozen=True)
 class Head:
-    members: tuple[str, ...]  # the members' handles
-    creator: int | None  # the avatar slot of the person who created the project, none for a service user
+    members: tuple[Member, ...]  # the first to join first
     progress: Progress
     running_work: tuple[Work, ...]  # whose session runs, starts or is held
     stopped_work: tuple[Work, ...]  # stopped or failed, waiting on a person

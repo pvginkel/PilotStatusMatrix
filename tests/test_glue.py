@@ -52,7 +52,8 @@ RED = "FF4747FF"
 NOTHING_SCHEDULED = "FFFFFF66"
 ASK = "68ACFFFF"
 URGENT = "FF7316FF"
-CREATOR_2 = "FF4AA4FF"
+SLOT_1 = "52A0FFFF"
+SLOT_2 = "FF4AA4FF"
 DARK_ROW = [DARK] * 8
 
 REFUSED = 401
@@ -81,15 +82,13 @@ def open_project(
     *,
     status: str = "idle",
     members: tuple[str, ...] = (OPERATOR,),
-    creator: int | None = None,
+    slots: tuple[int, ...] | None = None,
     running: tuple[dict, ...] = (),
     stopped: tuple[dict, ...] = (),
     items: tuple[dict, ...] = (),
 ) -> None:
     fake.tabs.append(wire_tab(number, "open", status))
-    fake.heads[project_id(number)] = wire_head(
-        number, members=members, creator=creator, running=running, stopped=stopped
-    )
+    fake.heads[project_id(number)] = wire_head(number, members=members, slots=slots, running=running, stopped=stopped)
     fake.items[project_id(number)] = list(items)
 
 
@@ -132,7 +131,11 @@ async def test_the_start_reads_everything_and_publishes_the_board_to_every_displ
     caplog.set_level(logging.INFO, logger="pilot_status_matrix.glue")
     fake, mqtt = FakePilot(), FakeMqtt()
     open_project(
-        fake, 1, creator=2, items=(wire_item(5, "decision", for_handle=OPERATOR), wire_item(6, for_handle="someone"))
+        fake,
+        1,
+        members=("mvdbovenkamp", OPERATOR),
+        slots=(2, 1),
+        items=(wire_item(5, "decision", for_handle=OPERATOR), wire_item(6, for_handle="mvdbovenkamp")),
     )
     fake.tabs.append(wire_tab(2, "draft", None))
     fake.tabs.append(wire_tab(3, "finished", None))
@@ -142,10 +145,11 @@ async def test_the_start_reads_everything_and_publishes_the_board_to_every_displ
     await run_glue(fake, mqtt)
 
     assert fake.asked() == OPENS + reads(1, 4) + OPENS
-    # Every person's asks take a dot, one for another as one for the operator; the last pixel is the creator's.
-    assert boards(mqtt) == [[[NOTHING_SCHEDULED] * 5 + [ASK, ASK, CREATOR_2]] + [DARK_ROW] * 7]
+    # Every person's asks take a dot, one for another as one for the operator; the last pixel is the
+    # avatar colour of the member who joined first.
+    assert boards(mqtt) == [[[NOTHING_SCHEDULED] * 5 + [ASK, ASK, SLOT_2]] + [DARK_ROW] * 7]
     published = [record.getMessage() for record in caplog.records if record.name == "pilot_status_matrix.glue"]
-    first = NOTHING_SCHEDULED * 5 + ASK * 2 + CREATOR_2
+    first = NOTHING_SCHEDULED * 5 + ASK * 2 + SLOT_2
     assert f"Published the board to 2 displays: {first} {' '.join([DARK * 8] * 7)}" in published
 
 
@@ -165,8 +169,8 @@ async def test_an_event_reads_its_project_again_and_publishes_the_changed_board_
 
     assert fake.asked() == OPENS + reads(1, 2) + reads(2) + OPENS
     first, second = boards(mqtt)
-    assert first[1] == [NOTHING_SCHEDULED] * 5 + [DARK] * 3
-    assert second[1] == [NOTHING_SCHEDULED] * 5 + [URGENT, DARK, DARK]
+    assert first[1] == [NOTHING_SCHEDULED] * 5 + [DARK, DARK, SLOT_1]
+    assert second[1] == [NOTHING_SCHEDULED] * 5 + [URGENT, DARK, SLOT_1]
     assert second[0] == first[0]
 
 
@@ -388,14 +392,14 @@ async def test_a_project_takes_and_leaves_its_row_on_the_project_changed_that_sa
 
     await run_glue(fake, mqtt)
 
-    dots = [[row[5:] for row in board[:3]] for board in boards(mqtt)]
-    empty = [DARK] * 3
+    dots = [[row[5:7] for row in board[:3]] for board in boards(mqtt)]
+    empty = [DARK] * 2
     assert dots == [
-        [[ASK, DARK, DARK], [URGENT, DARK, DARK], empty],  # 1 and 2
-        [[URGENT, DARK, DARK], empty, empty],  # 1 paused
-        [[URGENT, DARK, DARK], [ASK, ASK, DARK], empty],  # 3 opens
-        [[ASK, ASK, DARK], empty, empty],  # 2 finishes
-        [[ASK, DARK, DARK], [ASK, ASK, DARK], empty],  # 1 resumed
+        [[ASK, DARK], [URGENT, DARK], empty],  # 1 and 2
+        [[URGENT, DARK], empty, empty],  # 1 paused
+        [[URGENT, DARK], [ASK, ASK], empty],  # 3 opens
+        [[ASK, ASK], empty, empty],  # 2 finishes
+        [[ASK, DARK], [ASK, ASK], empty],  # 1 resumed
     ]
     assert boards(mqtt)[1][1] == DARK_ROW
     assert set(kept(mqtt)) == {str(project_id(1)), str(project_id(3))}
