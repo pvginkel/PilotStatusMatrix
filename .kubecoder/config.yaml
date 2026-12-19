@@ -5,6 +5,11 @@ repos:
     shared: true
 capabilities:
   github: rw
+# IoT Support's agent client, for the display's configuration: the operator's Yes of 2026-12-19
+# (status-matrix t13, the display's lux curve).
+secrets:
+  IOTSUPPORT_CLIENT_ID: iotsupport-agent-client-id
+  IOTSUPPORT_CLIENT_SECRET: iotsupport-agent-client-secret
 tools:
   - use: python
 # The glue ships as an image; its Dockerfile is built here by hand before Jenkins builds it.
