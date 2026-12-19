@@ -48,6 +48,7 @@ SETTINGS = Settings(
 
 DARK = "00000000"
 GREEN = "2AFF78FF"
+RED = "FF4747FF"
 NOTHING_SCHEDULED = "FFFFFF66"
 ASK = "68ACFFFF"
 URGENT = "FF7316FF"
@@ -80,15 +81,16 @@ def open_project(
     status: str = "idle",
     members: tuple[str, ...] = (OPERATOR,),
     running: tuple[dict, ...] = (),
+    stopped: tuple[dict, ...] = (),
     items: tuple[dict, ...] = (),
 ) -> None:
     fake.tabs.append(wire_tab(number, "open", status))
-    fake.heads[project_id(number)] = wire_head(number, members=members, running=running)
+    fake.heads[project_id(number)] = wire_head(number, members=members, running=running, stopped=stopped)
     fake.items[project_id(number)] = list(items)
 
 
-def running(fake: FakePilot, number: int, *works: dict) -> None:
-    fake.heads[project_id(number)] = wire_head(number, running=works)
+def running(fake: FakePilot, number: int, *works: dict, stopped: tuple[dict, ...] = ()) -> None:
+    fake.heads[project_id(number)] = wire_head(number, running=works, stopped=stopped)
 
 
 def rows(payload: bytes) -> list[list[str]]:
@@ -173,52 +175,43 @@ async def test_an_unchanged_board_is_published_no_more() -> None:
     assert [topic for topic, *_ in mqtt.published].count(KEPT_TOPIC) == 1
 
 
-async def test_a_restart_resumes_the_kept_stretches() -> None:
+async def test_a_restart_keeps_a_red_bar_where_it_stood() -> None:
     fake, mqtt = FakePilot(), FakeMqtt()
-    open_project(fake, 1, running=(wire_work(7, done=2, total=10),))
-    fake.streams = [Stream(ready(15), lambda: running(fake, 1, wire_work(7, done=4, total=10)), work_moved(1))]
+    stopped = wire_work(7, state="stopped", done=4, total=10)
+    open_project(fake, 1, running=(wire_work(7, done=4, total=10), wire_work(8, done=0, total=10)))
+    fake.streams = [
+        Stream(ready(15), lambda: running(fake, 1, wire_work(8, done=1, total=10), stopped=(stopped,)), work_moved(1))
+    ]
     await run_glue(fake, mqtt)
-    assert kept(mqtt)[str(project_id(1))]["stretch"]["p"] == pytest.approx(0.4)
+    assert kept(mqtt)[str(project_id(1))]["red"] == pytest.approx(0.25)
 
-    # Two steps are added while the glue is down: carried on from where it stood, the bar holds.
-    running(fake, 1, wire_work(7, done=4, total=12))
+    # The other run goes on while the glue is down: the red bar holds where it stood.
+    running(fake, 1, wire_work(8, done=9, total=10), stopped=(stopped,))
     fake.streams = [Stream(ready(15))]
     await run_glue(fake, mqtt)
 
-    stretch = kept(mqtt)[str(project_id(1))]["stretch"]
-    assert stretch["p"] == pytest.approx(0.4)
-    assert stretch["anchor"] == {"p": pytest.approx(0.4), "done": 4, "total": 12}
-    assert boards(mqtt)[-1][0][:5] == [GREEN, GREEN, DARK, DARK, DARK]
+    assert kept(mqtt)[str(project_id(1))]["red"] == pytest.approx(0.25)
+    assert boards(mqtt)[-1][0][:5] == [RED, "FF474740", DARK, DARK, DARK]
 
-    # Met anew, with nothing kept, it would start at its own count.
+    # With nothing kept, the red would begin where the bar stands now.
     fresh = FakeMqtt()
     fake.streams = [Stream(ready(15))]
     await run_glue(fake, fresh)
-    assert kept(fresh)[str(project_id(1))]["stretch"]["p"] == pytest.approx(4 / 12)
+    assert kept(fresh)[str(project_id(1))]["red"] == pytest.approx(0.65)
 
 
-async def test_the_records_are_kept_in_their_first_shape() -> None:
+async def test_the_records_are_kept_as_each_open_projects_red() -> None:
     fake, mqtt = FakePilot(), FakeMqtt()
     open_project(fake, 1, running=(wire_work(7, done=2, total=10),))
-    open_project(fake, 2)
+    open_project(fake, 2, stopped=(wire_work(4, state="stopped", done=3, total=10),))
     fake.streams = [Stream(ready(15))]
 
     await run_glue(fake, mqtt)
 
-    assert kept(mqtt) == {
-        str(project_id(1)): {
-            "stretch": {
-                "p": 0.2,
-                "anchor": {"p": 0.2, "done": 2, "total": 10},
-                "steps": {"7": {"done": 2, "total": 10}},
-            },
-            "red": None,
-        },
-        str(project_id(2)): {"stretch": None, "red": None},
-    }
+    assert kept(mqtt) == {str(project_id(1)): {"red": None}, str(project_id(2)): {"red": 0.3}}
 
 
-async def test_a_start_resumes_from_records_kept_in_their_first_shape() -> None:
+async def test_a_start_reads_back_records_kept_with_a_stretch_and_keeps_them_without_it() -> None:
     fake, mqtt = FakePilot(), FakeMqtt()
     mqtt.retained[KEPT_TOPIC] = json.dumps(
         {
@@ -229,23 +222,29 @@ async def test_a_start_resumes_from_records_kept_in_their_first_shape() -> None:
                     "steps": {"7": {"done": 4, "total": 10}},
                 },
                 "red": 0.4,
-            }
+            },
+            str(project_id(2)): {"stretch": None, "red": None},
         }
     ).encode()
-    fake.tabs.append(wire_tab(1))
-    fake.heads[project_id(1)] = wire_head(1, stopped=(wire_work(7, state="stopped", done=4, total=10),))
-    fake.items[project_id(1)] = []
+    stopped = wire_work(7, state="stopped", done=4, total=10)
+    open_project(fake, 1, running=(wire_work(8, done=6, total=10),), stopped=(stopped,))
+    open_project(fake, 2, stopped=(wire_work(3, state="stopped", done=3, total=10),))
     fake.streams = [Stream(ready(15))]
 
     await run_glue(fake, mqtt)
 
-    assert kept(mqtt)[str(project_id(1))]["red"] == pytest.approx(0.4)
-    assert boards(mqtt)[0][0][:5] == ["FF4747FF", "FF4747FF", DARK, DARK, DARK]
+    assert kept(mqtt) == {str(project_id(1)): {"red": 0.4}, str(project_id(2)): {"red": 0.3}}
+    assert boards(mqtt)[0][0][:5] == [RED, RED, DARK, DARK, DARK]
 
 
-async def test_records_kept_in_another_shape_stop_the_start_before_pilot_is_read() -> None:
+@pytest.mark.parametrize(
+    "records",
+    [b'{"projects": []}', json.dumps({str(project_id(1)): {"stretch": None}}).encode()],
+    ids=["not by project", "a record with no red"],
+)
+async def test_records_kept_in_another_shape_stop_the_start_before_pilot_is_read(records: bytes) -> None:
     fake, mqtt = FakePilot(), FakeMqtt()
-    mqtt.retained[KEPT_TOPIC] = b'{"projects": []}'
+    mqtt.retained[KEPT_TOPIC] = records
 
     with pytest.raises(ValidationError):
         await run(SETTINGS, pilot(fake), broker(mqtt))
@@ -264,7 +263,7 @@ async def test_a_broker_that_refuses_the_glues_topic_stops_the_start_before_pilo
     assert fake.requests == []
 
 
-async def test_a_drop_reads_everything_again_and_meets_a_stretch_begun_meanwhile_anew() -> None:
+async def test_a_drop_reads_everything_again_and_shows_what_went_on_meanwhile() -> None:
     fake, mqtt = FakePilot(), FakeMqtt()
     open_project(fake, 1)
     open_project(fake, 2)
@@ -276,18 +275,26 @@ async def test_a_drop_reads_everything_again_and_meets_a_stretch_begun_meanwhile
     await run_glue(fake, mqtt)
 
     assert fake.asked() == OPENS + reads(1, 2) + OPENS + reads(1, 2) + OPENS
-    assert kept(mqtt)[str(project_id(1))]["stretch"]["p"] == pytest.approx(0.3)
+    assert boards(mqtt)[-1][0][:5] == [GREEN, "2AFF7880", DARK, DARK, DARK]
 
 
-async def test_a_stretch_the_glue_sees_begin_starts_at_nothing() -> None:
+async def test_a_run_seen_to_begin_beside_one_with_no_plan_shows_its_own_steps_whatever_went_before() -> None:
     fake, mqtt = FakePilot(), FakeMqtt()
-    open_project(fake, 1)
-    fake.streams = [Stream(ready(15), lambda: running(fake, 1, wire_work(9, done=3, total=10)), work_moved(1))]
+    open_project(fake, 1, running=(wire_work(7, done=8, total=10), wire_work(8)))
+    fake.streams = [
+        Stream(
+            ready(15),
+            lambda: running(fake, 1, wire_work(8)),
+            work_moved(1),
+            lambda: running(fake, 1, wire_work(8), wire_work(9, done=1, total=10)),
+            work_moved(1),
+        )
+    ]
 
     await run_glue(fake, mqtt)
 
-    assert kept(mqtt)[str(project_id(1))]["stretch"]["p"] == 0.0
-    assert boards(mqtt)[-1][0][:5] == ["2AFF7866", DARK, DARK, DARK, DARK]
+    assert boards(mqtt)[0][0][:5] == [GREEN] * 4 + [DARK]
+    assert boards(mqtt)[-1][0][:5] == ["2AFF78B2", DARK, DARK, DARK, DARK]
 
 
 async def test_pilot_is_read_at_a_start_a_drop_or_an_event_and_at_no_other_time() -> None:

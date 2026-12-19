@@ -21,9 +21,9 @@ waits. Its colour is the first of these that holds:
 
 | colour | when | length |
 |---|---|---|
-| red | a work item of the project is stopped or failed, one of Pilot's own jobs included | where the bar stood when the red began ([`progress.md`](progress.md)) |
-| green | a work item that is not one of Pilot's own jobs runs, starts or is held at the gate, for a slot included, and a work item of its stretch has published its steps | the progress of its stretch ([`progress.md`](progress.md)) |
-| green | such a work item goes and none of its stretch has published its steps; or one of Pilot's own jobs, such as a pre-ruling pass or a "Deciding what is next", runs, starts or is held, waiting to run | the plan's steps done out of its total, nothing where the plan has none |
+| red | a work item of the project is stopped or failed, one of Pilot's own jobs included | where the bar stood when the red began, the stopped work items' steps counted with those that go ([`progress.md`](progress.md#the-red-bar)) |
+| green | a work item that is not one of Pilot's own jobs runs, starts or is held at the gate, for a slot included, and one of those has published a plan | the steps done out of the steps in all of those that have ([`progress.md`](progress.md#the-green-bar)) |
+| green | such a work item goes and none of those has published a plan; or one of Pilot's own jobs, such as a pre-ruling pass or a "Deciding what is next", runs, starts or is held, waiting to run | the plan's steps done out of its total, nothing where the plan has none |
 | white | the project waits: a wait on a card or a time is open, or a run halted at the usage limit waits for its nudge (an open work item that the head lists neither as running nor as stopped) | the plan's steps done out of its total, nothing where the plan has none |
 | dim white | nothing else holds: the project waits on a person alone | all five pixels |
 

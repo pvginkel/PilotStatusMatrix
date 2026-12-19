@@ -35,22 +35,16 @@ The records are a JSON object of each open project's record by the project's id
 
 ```json
 {
-  "<project id>": {
-    "stretch": {
-      "p": 0.25,
-      "anchor": {"p": 0.0, "done": 1, "total": 4},
-      "steps": {"<work item seq>": {"done": 1, "total": 4}}
-    },
-    "red": null
-  }
+  "<project id>": {"red": 0.25},
+  "<another project id>": {"red": null}
 }
 ```
 
-- `stretch` is the project's stretch, null where none holds: its progress `p` from 0 to 1, the
-  `anchor` taken when it began or its total last changed, and the latest `steps` of each of its
-  work items by the item's seq.
-- `red` is where the project's red bar stands, from 0 to 1, null while the bar is not red.
+`red` is where the project's red bar stands, from 0 to 1, null while the bar is not red.
 
-The glue reads them back strictly: records of another shape stop it at its start, as does a broker
-that refuses its subscription to the topic. The shape is a contract with the glue's next version
+The glue reads them back strictly: records of another shape, a record with no `red` among them,
+stop it at its start, as does a broker that refuses its subscription to the topic. A key of a
+record it does not know is ignored, so records kept in the earlier shape, each with a `stretch`
+beside its `red`, are read back with their `red` and the `stretch` left out. They stay retained as
+they are until the records next differ. The shape is a contract with the glue's next version
 ([`change-discipline.md`](change-discipline.md)).

@@ -42,7 +42,6 @@ def rows(screen: Screen) -> list[str]:
 def draw(
     *shown: tuple[Tab, Project],
     kept: dict[UUID, Record] | None = None,
-    following: bool = False,
     palette: Palette = PALETTE,
 ) -> tuple[Screen, dict[UUID, Record]]:
     return render(
@@ -51,7 +50,6 @@ def draw(
         kept or {},
         handle=OPERATOR,
         palette=palette,
-        following=following,
     )
 
 
@@ -129,27 +127,20 @@ def test_the_rows_below_the_last_project_stay_dark() -> None:
     assert board() == [DARK_ROW] * 8
 
 
-def test_every_open_projects_stretch_is_followed_its_row_shown_or_not() -> None:
+def test_every_open_projects_record_is_followed_its_row_shown_or_not() -> None:
     shown = [(tab(number), project()) for number in range(1, 9)]
     paused = tab(20, status="pausing")
     ninth = tab(21)
     _, kept = draw(
         *shown,
-        (paused, project(head(running=(run(1, 0, 10),)))),
-        (ninth, project(head(running=(run(1, 0, 10),)))),
+        (paused, project(head(stopped=(run(1, 6, 10),)))),
+        (ninth, project(head(stopped=(run(1, 4, 10),)))),
     )
-    _, kept = draw(
-        *shown,
-        (paused, project(head(running=(run(1, 6, 10),)))),
-        (ninth, project(head(running=(run(1, 4, 10),)))),
-        kept=kept,
-        following=True,
-    )
-    assert kept[project_id(20)].stretch.p == pytest.approx(0.6)
-    assert kept[project_id(21)].stretch.p == pytest.approx(0.4)
+    assert kept[project_id(20)].red == pytest.approx(0.6)
+    assert kept[project_id(21)].red == pytest.approx(0.4)
 
-    resumed, _ = draw((tab(20), project(head(running=(run(1, 6, 10),)))), kept=kept, following=True)
-    assert rows(resumed)[0] == "GGG....."
+    resumed, _ = draw((tab(20), project(head(running=(run(2, 9, 10),), stopped=(run(1, 6, 10),)))), kept=kept)
+    assert rows(resumed)[0] == "RRR....."
 
 
 def test_a_project_that_is_no_longer_open_is_no_longer_kept() -> None:
@@ -205,19 +196,34 @@ def test_a_run_that_published_no_steps_shows_the_plans_steps_in_green() -> None:
     assert bar(project(head(running=(run(1),), progress=(12, 14)))) == "GGGGg"
 
 
-def test_a_run_switches_to_its_stretch_once_it_publishes_its_steps() -> None:
-    screen, kept = draw((tab(1), project(head(running=(run(1),), progress=(12, 14)))))
-    assert rows(screen)[0][:5] == "GGGGg"
-    published, kept = draw(
-        (tab(1), project(head(running=(run(1, 1, 10),), progress=(12, 14)))), kept=kept, following=True
-    )
-    assert rows(published)[0][:5] == "g...."
-    moved, _ = draw((tab(1), project(head(running=(run(1, 6, 10),), progress=(12, 14)))), kept=kept, following=True)
-    assert rows(moved)[0][:5] == "GGg.."
+def test_a_run_switches_from_the_plans_steps_to_its_own_once_it_publishes_its_plan() -> None:
+    assert bar(project(head(running=(run(1),), progress=(12, 14)))) == "GGGGg"
+    assert bar(project(head(running=(run(1, 1, 10),), progress=(12, 14)))) == "g...."
+    assert bar(project(head(running=(run(1, 5, 10),), progress=(12, 14)))) == "GGg.."
 
 
-def test_one_run_with_its_steps_published_gives_the_bar_its_stretch() -> None:
+def test_a_run_with_a_plan_beside_one_with_none_shows_its_own_steps() -> None:
     assert bar(project(head(running=(run(1), run(2, 2, 4)), progress=(12, 14)))) == "GGg.."
+
+
+def test_a_run_just_started_beside_one_with_no_plan_shows_its_own_steps_whatever_went_before() -> None:
+    screen, kept = draw((tab(1), project(head(running=(run(1, 8, 10), run(2)), progress=(12, 14)))))
+    assert rows(screen)[0][:5] == "GGGG."
+    screen, kept = draw((tab(1), project(head(running=(run(2),), progress=(12, 14)))), kept=kept)
+    assert rows(screen)[0][:5] == "GGGGg"
+    started, _ = draw((tab(1), project(head(running=(run(2), run(3, 1, 10)), progress=(12, 14)))), kept=kept)
+    assert rows(started)[0][:5] == "g...."
+
+
+def test_runs_with_plans_show_their_steps_together() -> None:
+    assert bar(project(head(running=(run(1, 2, 4), run(2, 3, 6))))) == "GGg.."
+
+
+def test_a_run_that_adds_steps_takes_the_bar_back() -> None:
+    screen, kept = draw((tab(1), project(head(running=(run(1, 6, 10),)))))
+    assert rows(screen)[0][:5] == "GGG.."
+    added, _ = draw((tab(1), project(head(running=(run(1, 6, 15),)))), kept=kept)
+    assert rows(added)[0][:5] == "GG..."
 
 
 def test_a_job_of_pilots_shows_the_plans_steps_in_green() -> None:
@@ -225,15 +231,25 @@ def test_a_job_of_pilots_shows_the_plans_steps_in_green() -> None:
     assert bar(project(head(running=(job(1),), progress=(4, 20)))) == "G...."
 
 
-def test_a_run_going_beside_a_job_of_pilots_shows_its_stretch() -> None:
+def test_a_run_going_beside_a_job_of_pilots_shows_its_own_steps() -> None:
     assert bar(project(head(running=(run(1, 4, 5), job(2)), progress=(1, 10)))) == "GGGG."
 
 
-def test_a_stretch_hands_the_green_bar_to_the_plan_once_only_a_job_of_pilots_goes() -> None:
-    screen, kept = draw((tab(1), project(head(running=(run(1, 8, 10),), progress=(1, 5)))))
+def test_a_run_with_no_plan_beside_a_job_of_pilots_shows_the_plans_steps() -> None:
+    assert bar(project(head(running=(run(1), job(2)), progress=(4, 10)))) == "GG..."
+
+
+def test_a_run_hands_the_green_bar_to_the_plan_once_only_a_job_of_pilots_goes() -> None:
+    assert bar(project(head(running=(run(1, 8, 10),), progress=(1, 5)))) == "GGGG."
+    assert bar(project(head(running=(job(2),), progress=(2, 5)))) == "GG..."
+
+
+def test_a_green_bar_takes_nothing_from_the_record_kept() -> None:
+    screen, kept = draw(
+        (tab(1), project(head(running=(run(1, 4, 5),), progress=(1, 10)))), kept={project_id(1): Record(red=0.2)}
+    )
     assert rows(screen)[0][:5] == "GGGG."
-    deciding, _ = draw((tab(1), project(head(running=(job(2),), progress=(2, 5)))), kept=kept, following=True)
-    assert rows(deciding)[0][:5] == "GG..."
+    assert kept == {project_id(1): Record(red=None)}
 
 
 def test_white_shows_the_plans_steps_as_they_stand() -> None:
@@ -258,18 +274,16 @@ def test_a_pixel_is_a_fifth_of_the_bar_and_the_leading_pixel_carries_the_rest() 
 
 
 def test_a_run_of_thirty_steps_moves_the_bar_at_each_step() -> None:
-    screen, kept = draw((tab(1), project(head(running=(run(1, 0, 30),)))))
+    screen, _ = draw((tab(1), project(head(running=(run(1, 0, 30),)))))
     for done in range(1, 31):
-        moved, kept = draw((tab(1), project(head(running=(run(1, done, 30),)))), kept=kept, following=True)
+        moved, _ = draw((tab(1), project(head(running=(run(1, done, 30),)))))
         assert moved != screen
         screen = moved
 
 
 def test_a_full_green_bar_still_runs_and_done_differs_in_colour() -> None:
-    running, kept = draw((tab(1), project(head(running=(run(1, 30, 30),)))))
-    assert rows(running)[0] == "GGGGG..."
-    done, _ = draw((tab(1), project()), kept=kept, following=True)
-    assert rows(done)[0] == "ddddd..."
+    assert board((tab(1), project(head(running=(run(1, 30, 30),)))))[0] == "GGGGG..."
+    assert board((tab(1), project()))[0] == "ddddd..."
 
 
 @pytest.mark.parametrize(

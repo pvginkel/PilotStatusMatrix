@@ -100,7 +100,7 @@ class Glue:
                 tabs = await self._pilot.tabs()
                 self._projects = {tab.id: await self._pilot.project(tab.id) for tab in tabs if tab.state == "open"}
                 self._tabs = tabs
-                self._render(following=False)
+                self._render()
             case Changed(project_id):
                 # The list again, since the event may open, pause or close its project. An open project
                 # not held, whose own event may still be on its way, is read as well.
@@ -113,9 +113,9 @@ class Glue:
                     if tab.state == "open"
                 }
                 self._tabs = tabs
-                self._render(following=True)
+                self._render()
 
-    def _render(self, *, following: bool) -> None:
+    def _render(self) -> None:
         """Render the board, and publish it to every display where it changed, and the records where
         they did."""
         screen, records = render(
@@ -124,7 +124,6 @@ class Glue:
             self._kept,
             handle=self._settings.handle,
             palette=self._settings.palette,
-            following=following,
         )
         if screen != self._screen:
             payload = screen.payload()

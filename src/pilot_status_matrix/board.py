@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import NamedTuple
 from uuid import UUID
 
-from pilot_status_matrix.progress import Record, follow
+from pilot_status_matrix.progress import Record, follow, progress
 from pilot_status_matrix.project import Item, Project, Tab
 
 WIDTH = 8
@@ -74,18 +74,17 @@ def render(
     *,
     handle: str,
     palette: Palette,
-    following: bool,
 ) -> tuple[Screen, dict[UUID, Record]]:
     """The screen and the records to keep next, from a read of Pilot and the records kept.
 
     ``tabs`` is the project list in its order, and ``projects`` holds the head and the open items of
-    each open project. Every open project's record is followed, its row shown or not; ``following``
-    is ``follow``'s. The rows are the open projects that are neither paused nor pausing, those the
-    operator ``handle`` is a member of first, then the rest, each in the list's order: the first
-    eight of them, the rows below the last dark.
+    each open project. Every open project's record is followed, its row shown or not. The rows are
+    the open projects that are neither paused nor pausing, those the operator ``handle`` is a member
+    of first, then the rest, each in the list's order: the first eight of them, the rows below the
+    last dark.
     """
     open_tabs = [tab for tab in tabs if tab.state == "open"]
-    records = {tab.id: follow(kept.get(tab.id), projects[tab.id].head, following=following) for tab in open_tabs}
+    records = {tab.id: follow(kept.get(tab.id), projects[tab.id].head) for tab in open_tabs}
     shown = sorted(
         (tab for tab in open_tabs if tab.status not in PAUSED),
         key=lambda tab: handle not in projects[tab.id].head.members,
@@ -101,14 +100,14 @@ def _row(project: Project, record: Record, handle: str, palette: Palette) -> tup
 
 
 def _bar(project: Project, record: Record, palette: Palette) -> tuple[Colour, float]:
-    """The bar's colour and length: the first state that holds wins."""
+    """The bar's colour and length: the first state that holds wins. A green bar is the progress of
+    the work items that go, or the plan's where none of them has published a plan."""
     head = project.head
     if head.stopped_work:
         return palette.stopped, record.red
-    if record.stretch is not None and record.stretch.planned:
-        return palette.running, record.stretch.p
-    if head.running_work:  # a run that has published no steps, or a job of Pilot's
-        return palette.running, head.progress.fraction
+    if head.running_work:  # a run, with a plan or none, or a job of Pilot's
+        going = progress(head.running_work)
+        return palette.running, head.progress.fraction if going is None else going
     if _waiting(project):
         return palette.paused, head.progress.fraction
     return palette.nothing_scheduled, 1.0

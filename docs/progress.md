@@ -1,53 +1,41 @@
 # The bar's progress
 
-How long a green or a red bar is ([`board.md`](board.md)). Both rest on what the glue keeps of
-each open project from one read of Pilot to the next: a record holding the project's stretch and
-where its red bar stands, kept on the broker across a restart ([`broker.md`](broker.md)).
+How long a green or a red bar is ([`board.md`](board.md)). A green bar is read from the project's
+head alone. A red bar stands where the bar stood when the red began, which the glue keeps in a
+record of each open project from one read of Pilot to the next, on the broker across a restart
+([`broker.md`](broker.md)).
 
-## The stretch
+## The green bar
 
-A green bar shows the progress of the project's stretch once a work item of the stretch has
-published its steps; until then it shows the plan's progress ([`board.md`](board.md)). The stretch
-starts when a work item that is not one of Pilot's own jobs runs, starts or is held in a project
-where none did, and it ends when none does. A stopped or failed one holds it until it is resumed or
-closed, so that a resume carries the bar on from where it stood.
+The work items that go are those the head lists as running, starting or held, Pilot's own jobs
+left out. A work item has published a plan once its steps in all are more than 0.
 
-The stretch counts the steps of its work items, each by its latest count, so that one that ends
-inside the stretch keeps its steps. A run that has published no steps counts 0 of 0.
+Where any work item that goes has published a plan, the green bar is the steps done out of the
+steps in all, summed over those that have, and at most the whole bar. A run at 2 of 4 beside one
+at 3 of 6 shows 5 of 10. A work item with no plan counts for nothing: a run that has just started,
+at 1 of 10, beside a run with no plan shows 10 %, whatever ran before.
 
-The glue tells a stretch by its work items. A read whose work items share one with the stretch the
-record holds carries that stretch on; a read that shares none begins a new one, which starts:
+Where none has, while a work item with no plan or one of Pilot's own jobs goes, the green bar is
+the plan's steps done out of its total, nothing where the plan has none.
 
-- at 0, where the glue reads the project on an event of Pilot's stream and holds a record of it:
-  it sees the stretch begin;
-- at its work items' steps done out of their total, where the glue reads the project as Pilot's
-  stream opens, at its start and after each drop, or holds no record of it: it meets the stretch
-  under way. A stretch with no steps published starts at 0.
-
-## The progress
-
-The stretch's progress never goes down. Whenever its total of steps changes, the glue takes an
-anchor: the progress, the steps done and the total at that read. From there on, the part of the
-bar still empty is shared out over the steps that were left at the anchor:
-
-```text
-progress = anchor progress + (1 - anchor progress) * (done - anchor done) / (anchor total - anchor done)
-```
-
-With no step left at the anchor, the progress holds at the anchor's: a run that has published no
-steps holds at 0, and a total shrunk to what is done holds the bar until the total changes again.
-The progress never passes the whole bar.
+The green bar is a plain ratio, and the glue keeps nothing of it from one read to the next. It goes
+down where a run adds steps, as from 3 of 10 to 3 of 12, and where a run with a plan ends while
+another goes on.
 
 ## The red bar
 
-A red bar stands where the bar stood when the red began: the stretch's progress at the read that
-shows the stop, or, where no stretch holds because only one of Pilot's own jobs stopped, or none of
-the stretch's work items has published its steps, the plan's progress, where its bar stood. It stays there while any work item of the project is
-stopped or failed, and the stretch counts on beneath it. A stretch the glue meets under way with
-one of its work items already stopped shows red at the stretch's own count.
+The red begins at the read that shows a work item of the project stopped or failed, where the
+record holds no red. The glue then takes the same ratio over the work items the head lists as
+going and as stopped, Pilot's own jobs left out, that have published a plan; where none has, it
+takes the plan's progress.
+
+The red bar stays there while any work item of the project is stopped or failed, however the
+others go on, and across a restart. It ends with the last of them, and the next red takes its own
+length.
 
 ## The records
 
 The glue keeps a record of every open project, paused ones and those past the eighth row
-included, so that a stretch is followed while its row does not show. A project that is no longer
-open drops out of the records.
+included, so that a red bar holds while its row does not show. A record holds where the project's
+red bar stands, none while the bar is not red. A project that is no longer open drops out of the
+records.
