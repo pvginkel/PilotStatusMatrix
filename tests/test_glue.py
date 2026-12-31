@@ -177,7 +177,7 @@ async def test_an_event_reads_its_project_again_and_publishes_the_changed_board_
 async def test_an_unchanged_board_is_published_no_more() -> None:
     fake, mqtt = FakePilot(), FakeMqtt()
     open_project(fake, 1, running=(wire_work(7, done=2, total=10),))
-    fake.streams = [Stream(ready(15), work_moved(1), project_changed(1)), Stream(ready(15))]
+    fake.streams = [Stream(ready(15), project_changed(1), project_changed(1)), Stream(ready(15))]
 
     await run_glue(fake, mqtt)
 
@@ -191,7 +191,11 @@ async def test_a_restart_keeps_a_red_bar_where_it_stood() -> None:
     stopped = wire_work(7, state="stopped", done=4, total=10)
     open_project(fake, 1, running=(wire_work(7, done=4, total=10), wire_work(8, done=0, total=10)))
     fake.streams = [
-        Stream(ready(15), lambda: running(fake, 1, wire_work(8, done=1, total=10), stopped=(stopped,)), work_moved(1))
+        Stream(
+            ready(15),
+            lambda: running(fake, 1, wire_work(8, done=1, total=10), stopped=(stopped,)),
+            work_moved(1, stopped),
+        )
     ]
     await run_glue(fake, mqtt)
     assert kept(mqtt)[str(project_id(1))]["red"] == pytest.approx(0.25)
@@ -296,9 +300,9 @@ async def test_a_run_seen_to_begin_beside_one_with_no_plan_shows_its_own_steps_w
         Stream(
             ready(15),
             lambda: running(fake, 1, wire_work(8)),
-            work_moved(1),
+            work_moved(1, wire_work(7, state="idle", done=8, total=10)),
             lambda: running(fake, 1, wire_work(8), wire_work(9, done=1, total=10)),
-            work_moved(1),
+            work_moved(1, wire_work(9, done=1, total=10)),
         )
     ]
 
@@ -306,6 +310,68 @@ async def test_a_run_seen_to_begin_beside_one_with_no_plan_shows_its_own_steps_w
 
     assert boards(mqtt)[0][0][:5] == [GREEN] * 4 + [DARK]
     assert boards(mqtt)[-1][0][:5] == ["2AFF78B2", DARK, DARK, DARK, DARK]
+
+
+async def test_a_move_of_a_runs_current_line_alone_reads_nothing() -> None:
+    fake, mqtt = FakePilot(), FakeMqtt()
+    planned, held, job = wire_work(7, done=2, total=10), wire_work(8, state="held"), wire_work(9, pilots_own=True)
+    open_project(fake, 1, running=(planned, held, job))
+    fake.streams = [
+        Stream(
+            ready(15),
+            *(work_moved(1, planned),) * 3,
+            work_moved(1, held),
+            work_moved(1, {**held, "state": "starting"}),
+            work_moved(1, job),
+        )
+    ]
+
+    await run_glue(fake, mqtt)
+
+    assert fake.asked() == OPENS + reads(1) + OPENS
+
+
+@pytest.mark.parametrize(
+    "moved",
+    [
+        wire_work(7, done=3, total=10),
+        wire_work(7, done=2, total=11),
+        wire_work(7, state="stopped", done=2, total=10),
+        wire_work(7, state="idle", done=2, total=10),
+        wire_work(8, done=2, total=10),
+    ],
+    ids=["a step done", "a step added", "stopped", "its turn ended", "another run"],
+)
+async def test_a_move_of_what_the_board_shows_of_a_run_reads_its_project_once(moved: dict) -> None:
+    fake, mqtt = FakePilot(), FakeMqtt()
+    open_project(fake, 1, running=(wire_work(7, done=2, total=10),))
+    open_project(fake, 2)
+    line = wire_work(9, done=1, total=4)
+    fake.streams = [
+        Stream(
+            ready(15),
+            lambda: running(fake, 1, *([moved] if moved["state"] == "running" else []), line),
+            work_moved(1, moved),
+            work_moved(1, line),
+        )
+    ]
+
+    await run_glue(fake, mqtt)
+
+    assert fake.asked() == OPENS + reads(1, 2) + reads(1) + OPENS
+
+
+async def test_a_move_in_a_project_not_held_reads_it() -> None:
+    fake, mqtt = FakePilot(), FakeMqtt()
+    open_project(fake, 1)
+    work = wire_work(7, done=2, total=10)
+    fake.streams = [
+        Stream(ready(15), lambda: open_project(fake, 2, running=(work,)), work_moved(2, work), work_moved(2, work))
+    ]
+
+    await run_glue(fake, mqtt)
+
+    assert fake.asked() == OPENS + reads(1) + reads(2) + OPENS
 
 
 async def test_pilot_is_read_at_a_start_a_drop_or_an_event_and_at_no_other_time() -> None:
@@ -317,7 +383,7 @@ async def test_pilot_is_read_at_a_start_a_drop_or_an_event_and_at_no_other_time(
             ready(0.05),
             HEARTBEAT,
             message("notice_posted", {"project_id": str(project_id(1))}),
-            work_moved(1),
+            work_moved(1, wire_work(7)),
             0.06,
             HEARTBEAT,
             project_changed(2),
@@ -333,7 +399,8 @@ async def test_pilot_is_read_at_a_start_a_drop_or_an_event_and_at_no_other_time(
 async def test_a_displays_topic_carries_the_screen_alone() -> None:
     fake, mqtt = FakePilot(), FakeMqtt()
     open_project(fake, 1, running=(wire_work(7, done=2, total=10),), items=(wire_item(3, "decision"),))
-    fake.streams = [Stream(ready(15), lambda: running(fake, 1, wire_work(7, done=3, total=10)), work_moved(1))]
+    further = wire_work(7, done=3, total=10)
+    fake.streams = [Stream(ready(15), lambda: running(fake, 1, further), work_moved(1, further))]
 
     await run_glue(fake, mqtt)
 

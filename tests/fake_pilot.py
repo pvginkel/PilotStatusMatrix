@@ -8,7 +8,7 @@ from typing import Any
 from uuid import UUID
 
 import httpx
-from factories import OPERATOR, project_id
+from factories import OPERATOR, project_id, work_id
 
 PILOT = "https://pilot.test"
 TOKEN_URL = "https://sign-in.test/realms/pilot/protocol/openid-connect/token"
@@ -35,10 +35,24 @@ def project_changed(number: int) -> bytes:
     return message("project_changed", {"project_id": str(project_id(number))})
 
 
-def work_moved(number: int) -> bytes:
+def work_moved(number: int, work: dict[str, Any]) -> bytes:
+    """A project's ``work_moved`` of ``work``, a head's ``wire_work``."""
+    done, total = work["steps_done"], work["steps_total"]
     return message(
         "work_moved",
-        {"project_id": str(project_id(number)), "item_id": str(UUID(int=1000 + number)), "work": {"state": "running"}},
+        {
+            "project_id": str(project_id(number)),
+            "item_id": work["id"],
+            "work": {
+                "state": work["state"],
+                "current_line": {"text": "Reading the plan"},
+                "pilots_own": work["pilots_own"],
+                "progress": [
+                    {"code": f"P{at}", "label": f"Step {at}", "state": "done" if at < done else "pending", "why": None}
+                    for at in range(total)
+                ],
+            },
+        },
     )
 
 
@@ -83,7 +97,7 @@ def wire_tab(number: int, state: str = "open", status: str | None = "idle") -> d
 
 def wire_work(seq: int, *, state: str = "running", pilots_own: bool = False, done: int = 0, total: int = 0) -> dict:
     return {
-        "id": str(UUID(int=2000 + seq)),
+        "id": str(work_id(seq)),
         "seq": seq,
         "title": f"Work {seq}",
         "environment": None,

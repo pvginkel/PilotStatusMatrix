@@ -4,7 +4,7 @@ from urllib.parse import parse_qs
 
 import httpx
 import pytest
-from factories import OPERATOR, head, item, job, member, project, project_id, run, tab
+from factories import OPERATOR, head, item, job, member, project, project_id, run, tab, work_id
 from fake_pilot import (
     CLIENT_ID,
     HEARTBEAT,
@@ -22,10 +22,11 @@ from fake_pilot import (
     wire_item,
     wire_tab,
     wire_work,
+    work_moved,
 )
 from pydantic import ValidationError
 
-from pilot_status_matrix.pilot import Changed, Event, Opened, Pilot, Refused, ServiceClient, Unreachable
+from pilot_status_matrix.pilot import Changed, Event, Moved, Opened, Pilot, Refused, ServiceClient, Unreachable
 
 pytestmark = pytest.mark.anyio
 
@@ -211,14 +212,20 @@ async def test_the_stream_hands_on_its_opening_and_each_projects_event() -> None
             project_changed(1),
             HEARTBEAT,
             frame("version", {"version": "1.2"}),
-            message(
-                "work_moved", {"project_id": str(project_id(2)), "item_id": str(project_id(9)), "work": {"steps": []}}
-            ),
+            work_moved(2, wire_work(7, done=2, total=5)),
+            work_moved(2, wire_work(8, state="starting")),
+            work_moved(2, wire_work(7, state="failed", done=2, total=5)),
             stays_open=True,
         )
     ]
     async with pilot(fake) as read:
-        assert await follow(read, 3) == [Opened(), Changed(project_id(1)), Changed(project_id(2))]
+        assert await follow(read, 5) == [
+            Opened(),
+            Changed(project_id(1)),
+            Moved(project_id(2), work_id(7), going=True, steps_done=2, steps_total=5),
+            Moved(project_id(2), work_id(8), going=True, steps_done=0, steps_total=0),
+            Moved(project_id(2), work_id(7), going=False, steps_done=2, steps_total=5),
+        ]
 
 
 async def test_the_stream_opens_under_a_token_minted_for_it_with_its_request_id() -> None:
@@ -300,7 +307,17 @@ async def test_a_refused_stream_is_refused(refusal: Stream | int) -> None:
         (Stream(project_changed(1)), ValueError),
         (Stream(ready(5), b"data: not json\n\n"), ValidationError),
         (Stream(ready(5), message("project_changed", {"project_id": "seven"})), ValidationError),
-        (Stream(ready(5), message("work_moved", {"item_id": str(project_id(9))})), ValidationError),
+        (Stream(ready(5), message("work_moved", {"item_id": str(work_id(9))})), ValidationError),
+        (
+            Stream(
+                ready(5),
+                message(
+                    "work_moved",
+                    {"project_id": str(project_id(1)), "item_id": str(work_id(9)), "work": {"state": "running"}},
+                ),
+            ),
+            ValidationError,
+        ),
     ],
 )
 async def test_a_stream_that_breaks_the_contract_fails(stream: Stream, error: type[Exception]) -> None:

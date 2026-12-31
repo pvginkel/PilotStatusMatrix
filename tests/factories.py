@@ -7,12 +7,16 @@ from pilot_status_matrix.project import Head, Item, Member, Progress, Project, T
 OPERATOR = "pvginkel"
 
 
+def work_id(seq: int) -> UUID:
+    return UUID(int=2000 + seq)
+
+
 def run(seq: int, done: int = 0, total: int = 0) -> Work:
-    return Work(seq=seq, pilots_own=False, steps_done=done, steps_total=total)
+    return Work(id=work_id(seq), seq=seq, pilots_own=False, steps_done=done, steps_total=total)
 
 
 def job(seq: int) -> Work:
-    return Work(seq=seq, pilots_own=True, steps_done=0, steps_total=0)
+    return Work(id=work_id(seq), seq=seq, pilots_own=True, steps_done=0, steps_total=0)
 
 
 def member(handle: str, slot: int = 1) -> Member:

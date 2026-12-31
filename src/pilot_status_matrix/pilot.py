@@ -36,7 +36,8 @@ MAX_PAUSE_SECONDS = 5.0
 """The longest pause before a stream that failed opens again: the pause doubles from a second with each
 failure in a row, as a browser's does."""
 
-PROJECT_EVENTS = frozenset({"project_changed", "work_moved"})
+GOING = frozenset({"held", "starting", "running"})
+"""The states of the work items in a head's running work."""
 
 
 class Unreachable(Exception):
@@ -65,13 +66,24 @@ class Opened:
 
 @dataclass(frozen=True)
 class Changed:
-    """A project's ``project_changed`` or ``work_moved``: its tab, its head or its open items may read
-    otherwise now."""
+    """A project's ``project_changed``: its tab, its head or its open items may read otherwise now."""
 
     project_id: UUID
 
 
-type Event = Opened | Changed
+@dataclass(frozen=True)
+class Moved:
+    """A work item's ``work_moved``, with what its project's head shows of it from then on. Pilot sends
+    one each time the current line of its run moves too, which the head does not show."""
+
+    project_id: UUID
+    work_id: UUID
+    going: bool  # among the head's running work
+    steps_done: int
+    steps_total: int
+
+
+type Event = Opened | Changed | Moved
 
 
 class Pilot:
@@ -120,7 +132,7 @@ class Pilot:
 
     async def follow(self) -> AsyncIterator[Event]:
         """Pilot's stream, followed for as long as it is iterated: ``Opened`` each time it opens, then a
-        ``Changed`` for each project's ``project_changed`` and ``work_moved``.
+        ``Changed`` for each ``project_changed`` and a ``Moved`` for each ``work_moved``.
 
         The stream checks its token only when it opens, so it opens under a token minted for it. One
         silent past its heartbeat has dropped and opens again at once; one that ends, fails or does not
@@ -166,8 +178,8 @@ class Pilot:
                 logger.info("Pilot's stream opened, its heartbeat every %s s", heartbeat)
                 yield Opened()
                 while (frame := await _next(stream, heartbeat * SILENT_BEATS)) is not None:
-                    if frame.event is None and (changed := _changed(frame.data)) is not None:
-                        yield changed
+                    if frame.event is None and (event := _event(frame.data)) is not None:
+                        yield event
 
     async def _get(self, path: str, **params: str) -> bytes:
         authorization = await self._credential.authorization()
@@ -262,12 +274,16 @@ def _heartbeat(frame: Frame) -> float:
     return _Ready.model_validate_json(frame.data).heartbeat
 
 
-def _changed(data: str) -> Changed | None:
+def _event(data: str) -> Changed | Moved | None:
     """The project event an unnamed message carries; none for an event of another type."""
     envelope = _Envelope.model_validate_json(data)
-    if envelope.type not in PROJECT_EVENTS:
-        return None
-    return Changed(_ProjectEvent.model_validate(envelope.payload).project_id)
+    match envelope.type:
+        case "project_changed":
+            return Changed(_ProjectChanged.model_validate(envelope.payload).project_id)
+        case "work_moved":
+            return _WorkMoved.model_validate(envelope.payload).read()
+        case _:
+            return None
 
 
 class _List(BaseModel):
@@ -336,5 +352,29 @@ class _Envelope(BaseModel):
     payload: dict[str, Any]
 
 
-class _ProjectEvent(BaseModel):
+class _ProjectChanged(BaseModel):
     project_id: UUID
+
+
+class _Step(BaseModel):
+    state: str  # pending, active or done
+
+
+class _MovedWork(BaseModel):
+    state: str
+    progress: list[_Step]
+
+
+class _WorkMoved(BaseModel):
+    project_id: UUID
+    item_id: UUID
+    work: _MovedWork
+
+    def read(self) -> Moved:
+        return Moved(
+            project_id=self.project_id,
+            work_id=self.item_id,
+            going=self.work.state in GOING,
+            steps_done=sum(step.state == "done" for step in self.work.progress),
+            steps_total=len(self.work.progress),
+        )

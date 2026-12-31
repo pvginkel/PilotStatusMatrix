@@ -29,6 +29,7 @@ class Progress:
 class Work:
     """A work item on a project's head, with the steps of its run, 0 of 0 for a job of Pilot's."""
 
+    id: UUID
     seq: int
     pilots_own: bool
     steps_done: int

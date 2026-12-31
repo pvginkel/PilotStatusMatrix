@@ -1,8 +1,8 @@
 """The glue's loop: it follows Pilot's stream, reads what an opening or an event says to read, renders
 the board and publishes it to every display, keeping each open project's record on the broker.
 
-Pilot is read when the stream opens, at the start and after every drop, and on a project's event,
-and at no other time.
+Pilot is read when the stream opens, at the start and after every drop, and on a project's event that
+may change the board, and at no other time.
 """
 
 import asyncio
@@ -16,7 +16,7 @@ from pydantic import TypeAdapter
 from pilot_status_matrix.board import Screen, render
 from pilot_status_matrix.broker import Broker
 from pilot_status_matrix.config import Settings
-from pilot_status_matrix.pilot import Changed, Event, Opened, Pilot, Unreachable, pause
+from pilot_status_matrix.pilot import Changed, Event, Moved, Opened, Pilot, Unreachable, pause
 from pilot_status_matrix.progress import Record
 from pilot_status_matrix.project import Project, Tab
 
@@ -74,7 +74,8 @@ class Glue:
 
     async def follow(self) -> None:
         """Follow Pilot's stream for as long as Pilot takes the glue's client: each opening reads
-        everything, each event its project again, and each read renders the board.
+        everything, each event that may change the board its project again, and each read renders the
+        board.
 
         A read Pilot does not answer counts as a drop of the stream: it opens again after a pause, as a
         stream that failed does, and its opening reads everything.
@@ -101,7 +102,9 @@ class Glue:
                 self._projects = {tab.id: await self._pilot.project(tab.id) for tab in tabs if tab.state == "open"}
                 self._tabs = tabs
                 self._render()
-            case Changed(project_id):
+            case Moved() if self._holds(event):
+                pass
+            case Changed(project_id) | Moved(project_id):
                 # The list again, since the event may open, pause or close its project. An open project
                 # not held, whose own event may still be on its way, is read as well.
                 tabs = await self._pilot.tabs()
@@ -114,6 +117,21 @@ class Glue:
                 }
                 self._tabs = tabs
                 self._render()
+
+    def _holds(self, moved: Moved) -> bool:
+        """Whether the project held already shows the work item as ``moved`` has it: among its running
+        work, with the same steps. A run sends most of its moves for its current line alone, which the
+        board does not show."""
+        project = self._projects.get(moved.project_id)
+        return (
+            moved.going
+            and project is not None
+            and any(
+                work.id == moved.work_id
+                and (work.steps_done, work.steps_total) == (moved.steps_done, moved.steps_total)
+                for work in project.head.running_work
+            )
+        )
 
     def _render(self) -> None:
         """Render the board, and publish it to every display where it changed, and the records where
