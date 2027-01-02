@@ -116,13 +116,13 @@ def kept(mqtt: FakeMqtt) -> dict[str, Any]:
 
 def reads(*numbers: int) -> list[str]:
     """What reading the list and then these projects asks of Pilot."""
-    asked = ["GET /api/projects"]
+    asked = ["GET /api/projects/projects"]
     for number in numbers:
-        asked += [f"GET /api/projects/{project_id(number)}", "GET /api/projects/items"]
+        asked += [f"GET /api/projects/projects/{project_id(number)}", "GET /api/projects/projects/items"]
     return asked
 
 
-OPENS = ["GET /api/sse/stream"]
+OPENS = ["GET /api/projects/sse/stream"]
 
 
 async def test_the_start_reads_everything_and_publishes_the_board_to_every_display(
@@ -475,14 +475,14 @@ async def test_a_project_takes_and_leaves_its_row_on_the_project_changed_that_sa
 async def test_a_read_pilot_does_not_answer_follows_the_stream_again_after_a_pause() -> None:
     fake, mqtt = FakePilot(), FakeMqtt()
     open_project(fake, 1)
-    fake.failures["/api/projects"] = [503, 503]
+    fake.failures["/api/projects/projects"] = [503, 503]
     dropped = Stream(ready(15), stays_open=True)
     fake.streams = [
         dropped,
         Stream(ready(15), stays_open=True),
         Stream(
             ready(15),
-            lambda: fake.failures["/api/projects"].append(503),
+            lambda: fake.failures["/api/projects/projects"].append(503),
             project_changed(1),
             stays_open=True,
         ),
@@ -504,7 +504,7 @@ async def test_a_read_pilot_does_not_answer_follows_the_stream_again_after_a_pau
 async def test_a_read_pilot_refuses_stops_the_glue() -> None:
     fake, mqtt = FakePilot(), FakeMqtt()
     open_project(fake, 1)
-    fake.failures["/api/projects"] = [403]
+    fake.failures["/api/projects/projects"] = [403]
     fake.streams = [Stream(ready(15), stays_open=True)]
 
     await run_glue(fake, mqtt)

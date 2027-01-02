@@ -17,8 +17,8 @@ opens, and the reads after it use that token.
 
 | read | calls |
 |---|---|
-| the project list | `GET /api/projects`: each project's id, its state, and its status |
-| a project | `GET /api/projects/<id>`, its head: its members' handles and avatar slots, the first to join first, the plan's progress, its running and its stopped work, each work item's steps; then `GET /api/projects/items?address=<id>&open=true`, its open items |
+| the project list | `GET /api/projects/projects`: each project's id, its state, and its status |
+| a project | `GET /api/projects/projects/<id>`, its head: its members' handles and avatar slots, the first to join first, the plan's progress, its running and its stopped work, each work item's steps; then `GET /api/projects/projects/items?address=<id>&open=true`, its open items |
 
 When the stream opens, the glue reads the list and every open project. On a project's event it
 reads the list again, since the event may open, pause or close its project, and then that project
@@ -33,7 +33,7 @@ Every answer is checked as it arrives, into what the board reads.
 
 ## The stream
 
-The stream is `GET /api/sse/stream`, under a request id of the glue's own,
+The stream is `GET /api/projects/sse/stream`, under a request id of the glue's own,
 `pilot-status-matrix-` and a hex string, kept across reopens so that a reopen replaces a stream
 Pilot still holds. Its first frame, due within 10 s, is `ready`, which names the heartbeat's
 cadence, or `rejected`. After it, `project_changed` and `work_moved` are a project's events, and

@@ -118,7 +118,7 @@ class Pilot:
         Raises:
             Unreachable, Refused: as ``_checked``.
         """
-        return _List.model_validate_json(await self._get("/api/projects")).projects
+        return _List.model_validate_json(await self._get("/api/projects/projects")).projects
 
     async def project(self, project_id: UUID) -> Project:
         """A project's head and its open items.
@@ -126,8 +126,10 @@ class Pilot:
         Raises:
             Unreachable, Refused: as ``_checked``.
         """
-        head = _Head.model_validate_json(await self._get(f"/api/projects/{project_id}"))
-        items = _Items.model_validate_json(await self._get("/api/projects/items", address=str(project_id), open="true"))
+        head = _Head.model_validate_json(await self._get(f"/api/projects/projects/{project_id}"))
+        items = _Items.model_validate_json(
+            await self._get("/api/projects/projects/items", address=str(project_id), open="true")
+        )
         return Project(head=head.read(), items=tuple(item.read() for item in items.items))
 
     async def follow(self) -> AsyncIterator[Event]:
@@ -165,7 +167,7 @@ class Pilot:
         authorization = await self._credential.authorization(fresh=True)
         async with self._http.stream(
             "GET",
-            "/api/sse/stream",
+            "/api/projects/sse/stream",
             params={"request_id": self._request_id},
             headers={"Authorization": authorization, "Accept": "text/event-stream"},
             timeout=httpx.Timeout(CALL_SECONDS, read=None),

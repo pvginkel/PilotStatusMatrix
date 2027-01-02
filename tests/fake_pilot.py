@@ -211,7 +211,7 @@ class FakePilot:
             return httpx.Response(
                 200, json={"access_token": self.minted[-1], "expires_in": self.lifetime, "token_type": "Bearer"}
             )
-        if path == "/api/sse/stream":
+        if path == "/api/projects/sse/stream":
             assert self.streams, "Pilot's stream opened more often than the test has answers for"
             answer = self.streams.pop(0)
             if isinstance(answer, Exception):
@@ -219,10 +219,10 @@ class FakePilot:
             if isinstance(answer, int):
                 return httpx.Response(answer)
             return httpx.Response(200, headers={"Content-Type": "text/event-stream"}, stream=answer)
-        if path == "/api/projects":
+        if path == "/api/projects/projects":
             return httpx.Response(200, json={"projects": self.tabs})
-        if path == "/api/projects/items":
+        if path == "/api/projects/projects/items":
             return httpx.Response(200, json={"items": self.items[UUID(request.url.params["address"])]})
-        if path.startswith("/api/projects/"):
-            return httpx.Response(200, json=self.heads[UUID(path.removeprefix("/api/projects/"))])
+        if path.startswith("/api/projects/projects/"):
+            return httpx.Response(200, json=self.heads[UUID(path.removeprefix("/api/projects/projects/"))])
         raise AssertionError(f"Pilot has no route {request.method} {path}")

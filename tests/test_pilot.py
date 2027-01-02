@@ -104,7 +104,7 @@ async def test_a_projects_head_and_open_items_read_as_the_boards_project() -> No
                 item(8, "decision", pilots_work=True),
             ),
         )
-    items = next(request for request in fake.requests if request.url.path == "/api/projects/items")
+    items = next(request for request in fake.requests if request.url.path == "/api/projects/projects/items")
     assert parse_qs(items.url.query.decode()) == {"address": [str(project_id(1))], "open": ["true"]}
 
 
@@ -175,7 +175,7 @@ async def test_a_token_within_its_margin_of_expiry_is_minted_again_before_a_read
 
 
 @pytest.mark.parametrize("failure", [503, 502, httpx.ConnectError("refused"), httpx.ReadTimeout("slow")])
-@pytest.mark.parametrize("path", ["/api/projects", TOKEN_PATH])
+@pytest.mark.parametrize("path", ["/api/projects/projects", TOKEN_PATH])
 async def test_pilot_or_its_sign_in_that_fails_to_answer_is_unreachable(path: str, failure: int | Exception) -> None:
     fake = FakePilot()
     fake.failures[path] = [failure]
@@ -185,7 +185,8 @@ async def test_pilot_or_its_sign_in_that_fails_to_answer_is_unreachable(path: st
 
 
 @pytest.mark.parametrize(
-    ("path", "status"), [("/api/projects", 401), ("/api/projects", 403), (TOKEN_PATH, 400), (TOKEN_PATH, 401)]
+    ("path", "status"),
+    [("/api/projects/projects", 401), ("/api/projects/projects", 403), (TOKEN_PATH, 400), (TOKEN_PATH, 401)],
 )
 async def test_a_refusal_of_the_glues_client_is_refused(path: str, status: int) -> None:
     fake = FakePilot()
@@ -197,7 +198,7 @@ async def test_a_refusal_of_the_glues_client_is_refused(path: str, status: int) 
 
 async def test_another_error_of_pilots_fails_its_read() -> None:
     fake = FakePilot()
-    fake.failures["/api/projects"] = [404]
+    fake.failures["/api/projects/projects"] = [404]
     async with pilot(fake) as read:
         with pytest.raises(httpx.HTTPStatusError):
             await read.tabs()
@@ -235,7 +236,7 @@ async def test_the_stream_opens_under_a_token_minted_for_it_with_its_request_id(
         await read.tabs()
         await follow(read, 1)
     stream = fake.requests[-1]
-    assert stream.url.path == "/api/sse/stream"
+    assert stream.url.path == "/api/projects/sse/stream"
     assert stream.headers["Authorization"] == "Bearer token-2"
     assert stream.headers["Accept"] == "text/event-stream"
     assert ":" not in stream.url.params["request_id"]
@@ -250,7 +251,7 @@ async def test_a_stream_silent_past_its_heartbeat_has_dropped_and_opens_again_at
         assert await follow(read, 2) == [Opened(), Opened()]
     assert silent.closed
     assert pauses.taken == []
-    opened = [request for request in fake.requests if request.url.path == "/api/sse/stream"]
+    opened = [request for request in fake.requests if request.url.path == "/api/projects/sse/stream"]
     assert [request.headers["Authorization"] for request in opened] == ["Bearer token-1", "Bearer token-2"]
     assert opened[0].url.params["request_id"] == opened[1].url.params["request_id"]
 
@@ -261,7 +262,7 @@ async def test_heartbeats_keep_a_stream_open() -> None:
     fake.streams = [Stream(ready(0.2), *beats, 0.1, project_changed(1), stays_open=True)]
     async with pilot(fake) as read:
         assert await follow(read, 2) == [Opened(), Changed(project_id(1))]
-    assert fake.asked().count("GET /api/sse/stream") == 1
+    assert fake.asked().count("GET /api/projects/sse/stream") == 1
 
 
 async def test_a_stream_that_ends_or_fails_opens_again_after_a_pause_that_grows_until_it_opens() -> None:
@@ -333,7 +334,7 @@ async def test_following_the_stream_reads_nothing_else_of_pilot() -> None:
     fake.streams = [Stream(ready(0.05), project_changed(1), project_changed(2)), Stream(ready(5), stays_open=True)]
     async with pilot(fake) as read:
         assert len(await follow(read, 4)) == 4
-    assert fake.asked() == ["GET /api/sse/stream"] * 2
+    assert fake.asked() == ["GET /api/projects/sse/stream"] * 2
 
 
 async def test_the_glue_only_reads_pilot_and_never_a_timeline() -> None:
@@ -347,9 +348,9 @@ async def test_the_glue_only_reads_pilot_and_never_a_timeline() -> None:
         await read.project(project_id(1))
         await follow(read, 2)
     assert fake.asked() == [
-        "GET /api/projects",
-        f"GET /api/projects/{project_id(1)}",
-        "GET /api/projects/items",
-        "GET /api/sse/stream",
+        "GET /api/projects/projects",
+        f"GET /api/projects/projects/{project_id(1)}",
+        "GET /api/projects/projects/items",
+        "GET /api/projects/sse/stream",
     ]
     assert not [request for request in fake.requests if "timeline" in str(request.url)]
